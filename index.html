@@ -978,8 +978,13 @@ document.addEventListener('click',e=>{
     case 'gpsdraft':MAPS.gps((la,lo)=>{draft.ref=MAPS.refFor(la,lo);draft.blind={...BLIND0};redrawMap();toast('Canoe set to your GPS position')},m=>toast(m));break;
     case 'spgps':MAPS.gps((la,lo)=>{MAPS.goTo(la,lo,17)},m=>toast(m));break;
     case 'areagps':MAPS.gps((la,lo)=>{MAPS.goTo(la,lo,13)},m=>toast(m));break;
-    case 'areafind':{const q=((document.getElementById('areaq')||{}).value||'').split(',')[0].trim();if(!q)break;
-      fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&name='+encodeURIComponent(q)).then(r=>r.json()).then(j=>{const g=j.results&&j.results[0];if(g){MAPS.goTo(g.latitude,g.longitude,13);toast(g.name+(g.admin1?', '+g.admin1:''))}else toast('No place found. Try just the town name.')}).catch(()=>toast('Search needs a connection.'));break}
+    case 'areafind':{const raw=((document.getElementById('areaq')||{}).value||'').trim();if(!raw)break;
+      let parts=raw.split(',').map(x=>x.trim()).filter(Boolean);if(parts.length===1){const w=raw.split(/\s+/);for(const k of [2,1])if(w.length>k&&usState(w.slice(-k).join(' '))){parts=[w.slice(0,-k).join(' '),w.slice(-k).join(' ')];break}}
+      const q=parts[0],st=usState(parts.slice(1).join(' '));
+      fetch('https://geocoding-api.open-meteo.com/v1/search?count=20&language=en&countryCode=US&name='+encodeURIComponent(q)).then(r=>r.json()).then(j=>{
+        const rs=(j.results||[]).filter(g=>g.country_code==='US'),g=st?rs.find(g=>g.admin1===st):rs[0];
+        if(g){MAPS.goTo(g.latitude,g.longitude,13);toast(g.name+(g.admin1?', '+g.admin1:''))}
+        else toast(st&&rs.length?'No '+q+' found in '+st+'.':'No US place found. Try just the town name.')}).catch(()=>toast('Search needs a connection.'));break}
     case 'areaset':{
       const c=MAPS.center();if(!c)break;a.disabled=true;toast('Finding the nearest tide station…');
       LIVE.chooseArea(r5(c.lat),r5(c.lon)).then(()=>{changingArea=false;applyHome();render();toast('Area set')}).catch(()=>toast('Could not reach NOAA. Check your connection and try again.')).finally(()=>{a.disabled=false});break}
@@ -1070,6 +1075,8 @@ LIVE.onUpdate=()=>{if(view==='spots'&&!editingSpot&&!changingArea)render(true);e
 render();
 if(LIVE.home)LIVE.refresh();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&LIVE.home&&Date.now()-(LIVE.status.at||0)>30*60000)LIVE.refresh()});
+const US_STATES={AL:'Alabama',AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',CO:'Colorado',CT:'Connecticut',DE:'Delaware',DC:'District of Columbia',FL:'Florida',GA:'Georgia',HI:'Hawaii',ID:'Idaho',IL:'Illinois',IN:'Indiana',IA:'Iowa',KS:'Kansas',KY:'Kentucky',LA:'Louisiana',ME:'Maine',MD:'Maryland',MA:'Massachusetts',MI:'Michigan',MN:'Minnesota',MS:'Mississippi',MO:'Missouri',MT:'Montana',NE:'Nebraska',NV:'Nevada',NH:'New Hampshire',NJ:'New Jersey',NM:'New Mexico',NY:'New York',NC:'North Carolina',ND:'North Dakota',OH:'Ohio',OK:'Oklahoma',OR:'Oregon',PA:'Pennsylvania',RI:'Rhode Island',SC:'South Carolina',SD:'South Dakota',TN:'Tennessee',TX:'Texas',UT:'Utah',VT:'Vermont',VA:'Virginia',WA:'Washington',WV:'West Virginia',WI:'Wisconsin',WY:'Wyoming'};
+function usState(t){t=String(t||'').replace(/\./g,'').trim().toLowerCase();if(!t)return null;if(t.length===2)return US_STATES[t.toUpperCase()]||null;return Object.values(US_STATES).find(n=>n.toLowerCase()===t)||null}
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
 </body>
