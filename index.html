@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tidewater Duck Log</title>
+<meta name="theme-color" content="#2a221c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Duck Log">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Crimson+Pro:wght@400;600;700&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+/* Layout: single-column phone app. Camo field behind waxed-paper cards, fixed tab bar at the bottom. One committed vintage theme. */
+:root{
+  --olive:#4f5d2f;
+  --dark:#2a221c;
+  --field:#c9ae7d;
+  --paper:#ece0bf;
+  --paper2:#e0d1a3;
+  --ink:#2a2217;
+  --ink2:#5b4a31;
+  --rust:#b8501d;
+  --good:#6b7430;
+  --water:#8ea79b;
+  --font-d:'Alfa Slab One','Rockwell','Georgia',serif;
+  --font-b:'Crimson Pro','Georgia',serif;
+  --font-m:'Special Elite','Courier New',monospace;
+  color-scheme: light;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  background:var(--field) var(--camo,none);
+  background-size:360px 360px;
+  color:var(--ink);
+  font-family:var(--font-b);
+  font-size:18px;
+  line-height:1.35;
+  -webkit-text-size-adjust:100%;
+  overflow-x:hidden;
+}
+#scroll{height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.wrap{max-width:520px;margin:0 auto;padding:0 14px calc(96px + env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--rust);outline-offset:2px}
+
+/* header */
+.top{
+  background:var(--field) var(--camo,none);background-size:360px 360px;
+  border-bottom:4px solid var(--dark);
+  padding:calc(14px + env(safe-area-inset-top)) 14px 16px;
+  position:relative;
+  box-shadow:0 4px 0 rgba(0,0,0,.25);
+}
+.top-in{max-width:520px;margin:0 auto}
+.plate{
+  background:var(--paper);border:3px solid var(--ink);border-radius:4px;
+  padding:8px 14px 10px;display:flex;justify-content:space-between;align-items:flex-end;gap:10px;
+  box-shadow:0 3px 0 rgba(0,0,0,.4);position:relative;
+}
+.plate::after{content:"";position:absolute;inset:3px;border:1.5px dashed var(--ink2);opacity:.55;border-radius:2px;pointer-events:none}
+.plate small{display:block;font-family:var(--font-m);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink2)}
+.plate h1{margin:0;font-family:var(--font-d);font-weight:400;font-size:30px;line-height:1.05;letter-spacing:.01em;text-wrap:balance}
+.plate .cnt{font-family:var(--font-m);font-size:13px;text-align:right;color:var(--ink2);white-space:nowrap}
+.plate .cnt b{display:block;font-family:var(--font-d);font-weight:400;font-size:26px;color:var(--rust);line-height:1}
+
+/* cards */
+.card{
+  background:var(--paper);border:3px solid var(--ink);border-radius:5px;
+  padding:22px 16px 16px;margin:22px 0 0;position:relative;
+  box-shadow:0 4px 0 rgba(0,0,0,.4);
+}
+.card::after{content:"";position:absolute;inset:4px;border:1.5px dashed var(--ink2);opacity:.45;border-radius:2px;pointer-events:none}
+.tag{
+  position:absolute;top:-15px;left:12px;margin:0;
+  background:var(--dark);color:var(--paper);font-family:var(--font-d);font-weight:400;
+  font-size:15px;letter-spacing:.05em;text-transform:uppercase;padding:4px 12px 3px;border:2px solid var(--ink);border-radius:3px;
+  z-index:2;
+}
+.card h3{font-family:var(--font-d);font-weight:400;font-size:21px;margin:2px 0 6px;line-height:1.1;text-wrap:balance}
+.note{font-size:15px;color:var(--ink2);margin:8px 0 0}
+
+/* forms */
+.row{display:flex;flex-direction:column;gap:6px;margin:14px 0 0}
+.row:first-of-type{margin-top:4px}
+label,.lab{font-family:var(--font-m);font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+output{color:var(--ink);font-size:16px;letter-spacing:0}
+input[type=text],input[type=number],input[type=datetime-local],input[type=time],textarea{
+  width:100%;background:#f6edd2;border:2px solid var(--ink);border-radius:4px;padding:10px 12px;
+  font-family:var(--font-b);font-size:18px;color:var(--ink);
+}
+textarea{min-height:92px;resize:vertical}
+input[type=range]{width:100%;accent-color:var(--rust);height:36px;margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{
+  font-family:var(--font-m);font-size:14px;min-height:42px;padding:6px 13px;
+  background:var(--paper2);border:2px solid var(--ink);border-radius:999px;cursor:pointer;
+}
+.chip.on{background:var(--dark);color:var(--paper)}
+.chip.rust.on{background:var(--rust);color:#fff}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.btn{
+  font-family:var(--font-m);font-size:16px;letter-spacing:.04em;min-height:48px;padding:10px 18px;
+  background:var(--olive);color:var(--paper);border:2px solid var(--ink);border-radius:4px;cursor:pointer;
+  box-shadow:0 3px 0 var(--ink);
+}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.btn.rust{background:var(--rust);color:#fff}
+.btn.ghost{background:var(--paper2);color:var(--ink)}
+.btn.full{width:100%;margin-top:14px}
+.btn.small{min-height:40px;font-size:14px;padding:6px 12px}
+
+/* map */
+.map{display:block;width:100%;height:auto;border:3px solid var(--ink);border-radius:4px;background:var(--water)}
+#editMap{touch-action:none;cursor:crosshair}
+.m-water{fill:var(--water)}
+.m-grass,.isl{fill:url(#pGrass);stroke:#3f4a24;stroke-width:1.5}
+.bar{fill:url(#pMud);stroke:#6f5c3c;stroke-width:1}
+.grid line{stroke:rgba(25,40,30,.13);stroke-width:1}
+.ring{fill:none;stroke:#1d2a1d;stroke-width:1;opacity:.5;stroke-dasharray:4 4}
+.rtxt,.wtxt,.btxt,.stxt,.nl{font-family:var(--font-m);fill:var(--ink)}
+.rtxt{font-size:8px}
+.dk{stroke:#f3e9cb;stroke-width:.8}
+.spin{fill:none;stroke:var(--rust);stroke-width:1.6;stroke-dasharray:3 2}
+.bl{fill:#3b2c1a;stroke:#f3e9cb;stroke-width:1.2}
+.blm{stroke:#8a6f3d;stroke-width:1.5}
+.btxt{font-size:7.5px;paint-order:stroke;stroke:#f3e9cb;stroke-width:2.2px}
+.wbg{fill:rgba(243,233,203,.9);stroke:var(--ink);stroke-width:1.5}
+.warr{fill:var(--rust);stroke:var(--ink);stroke-width:.8}
+.narr{fill:var(--ink)}
+.wtxt{font-size:9px}
+.nl{font-size:9px}
+.sbar{stroke:var(--ink);stroke-width:2;fill:none}
+.stxt{font-size:8px;paint-order:stroke;stroke:#f3e9cb;stroke-width:2px}
+.dg{fill:var(--good);stroke:#f3e9cb;stroke-width:.8;opacity:.9}
+.dr{fill:var(--rust);stroke:#f3e9cb;stroke-width:.8;opacity:.9}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+.tools .chip{min-height:40px;font-size:13px;padding:4px 11px}
+.swatch{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;border:1px solid var(--paper)}
+.stats{font-family:var(--font-m);font-size:14px;margin:12px 0 0;color:var(--ink);line-height:1.45}
+.warn{color:var(--rust)}
+
+/* steppers */
+.sp{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+.sp div{display:flex;align-items:center;justify-content:space-between;gap:6px;border-bottom:1.5px dotted var(--ink2);padding-bottom:6px}
+.sp span.n{font-size:17px}
+.step{display:flex;align-items:center;gap:4px}
+.step button{width:38px;height:38px;border:2px solid var(--ink);border-radius:4px;background:var(--paper2);font-family:var(--font-m);font-size:20px;line-height:1;cursor:pointer;padding:0}
+.step output{min-width:22px;text-align:center;font-family:var(--font-m);font-size:18px}
+
+/* journal */
+.hunt{display:flex;gap:12px;padding:16px 12px 12px;cursor:pointer;align-items:stretch}
+.hunt .thumb{flex:0 0 112px}
+.hunt .thumb .map{border-width:2px}
+.hbody{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.stamp{font-family:var(--font-m);font-size:13px;color:var(--rust);text-transform:uppercase;letter-spacing:.06em}
+.hbody h3{margin:0;font-size:19px}
+.pills{display:flex;flex-wrap:wrap;gap:5px}
+.pill{font-family:var(--font-m);font-size:12px;background:var(--paper2);border:1.5px solid var(--ink2);border-radius:3px;padding:2px 6px}
+.bag{margin-top:auto;font-family:var(--font-m);font-size:14px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.bag b{font-family:var(--font-d);font-weight:400;font-size:26px;line-height:1}
+.sample{font-size:11px;border:1.5px solid var(--rust);color:var(--rust);padding:0 5px;border-radius:2px;letter-spacing:.1em;transform:rotate(-3deg);display:inline-block}
+
+/* insights */
+.bar-row{display:grid;grid-template-columns:78px 1fr 74px;align-items:center;gap:8px;margin:9px 0;font-family:var(--font-m);font-size:14px}
+.track{height:18px;background:var(--paper2);border:2px solid var(--ink);border-radius:3px;overflow:hidden;display:block}
+.track i{display:block;height:100%;background:var(--olive);background-image:repeating-linear-gradient(135deg,rgba(0,0,0,.18) 0 4px,transparent 4px 9px)}
+.bv small{color:var(--ink2);font-size:11px}
+.legend{display:flex;gap:16px;font-family:var(--font-m);font-size:13px;margin:10px 0 0;flex-wrap:wrap}
+.insight{font-size:18px;margin:12px 0 0}
+
+/* detail sheet */
+#detail{position:fixed;inset:0;z-index:30;overflow-y:auto;background:var(--field) var(--camo,none);background-size:360px 360px;display:none;-webkit-overflow-scrolling:touch}
+#detail.open{display:block}
+#detail .wrap{padding-top:calc(14px + env(safe-area-inset-top))}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-family:var(--font-m);font-size:15px;margin:6px 0 0}
+.kv dt{color:var(--ink2);text-transform:uppercase;font-size:12px;letter-spacing:.08em;align-self:center}
+.kv dd{margin:0}
+.kv-wrap{margin:0}
+
+/* nav + toast */
+.nav{
+  position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--dark);border-top:4px solid var(--ink);
+  display:grid;grid-template-columns:repeat(4,1fr);gap:5px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));
+}
+.nav button{
+  font-family:var(--font-m);font-size:13px;letter-spacing:.02em;text-transform:uppercase;min-height:48px;padding:0 2px;
+  background:transparent;color:var(--paper);border:2px solid #5a4a3c;border-radius:4px;cursor:pointer;
+}
+.nav button[aria-current=page]{background:var(--rust);border-color:var(--ink);color:#fff}
+#toast{
+  position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;
+  background:var(--paper);border:3px solid var(--ink);border-radius:4px;padding:10px 16px;font-family:var(--font-m);font-size:15px;
+  box-shadow:0 3px 0 rgba(0,0,0,.4);display:none;max-width:90%;text-align:center
+}
+#toast.show{display:block}
+.chip.out{opacity:.5;border-style:dashed}
+.chip .ct{margin-left:6px;font-size:12px;opacity:.85}
+.bagp{margin:12px 0 0;padding:12px;border:2px dashed var(--ink2);border-radius:4px;background:var(--paper2)}
+.hist{display:grid;grid-template-columns:auto 1fr 1fr;gap:8px 10px;align-items:center;margin-top:2px}
+.hist .d,.hist .hh{font-family:var(--font-m);font-size:12px;color:var(--ink2);text-transform:uppercase;letter-spacing:.08em}
+.hist input{padding:8px 10px}
+.sub{font-family:var(--font-m);font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);margin:14px 0 0}
+.fov{fill:var(--rust);opacity:.12}
+.sunline{stroke:#c98f1a;stroke-width:1.5;stroke-dasharray:5 4}
+.sunc{fill:#f0c24a;stroke:#8a5d10;stroke-width:1.5}
+.srow{display:flex;gap:14px;align-items:center;margin:0 0 10px}
+.big{font-family:var(--font-d);font-size:48px;line-height:1;min-width:64px}
+.sc{display:grid;grid-template-columns:78px 1fr 30px;gap:8px;align-items:center;margin:8px 0 0;font-family:var(--font-m);font-size:14px}
+.scv{text-align:right}
+.scd{margin:2px 0 0;font-size:15px;color:var(--ink2)}
+.tide{width:100%;height:auto;display:block;margin-top:12px}
+.tc{fill:none;stroke:var(--ink2);stroke-width:2.5}
+.tw{fill:var(--rust);opacity:.16}
+.td{fill:var(--rust);stroke:var(--ink);stroke-width:1.5}
+@media (prefers-reduced-motion:no-preference){.btn,.chip{transition:background .12s}}
+
+/* ---- hosted additions ---- */
+.satwrap{position:relative;background:#3a4a40;line-height:0}
+.satwrap #satmap{position:absolute;inset:0;pointer-events:none;z-index:0}
+.satwrap svg.map{position:relative;z-index:1;display:block}
+.satwrap.sat .m-water,.satwrap.sat .m-grass,.satwrap.sat .bar,.satwrap.sat .isl{display:none}
+.satwrap.sat svg.map rect[fill="#1f4a5c"]{display:none}
+.satwrap.sat .grid{opacity:.35}
+.satcred{font:11px/1.2 var(--font-b,serif);color:#6d5f4a;margin:4px 0 0}
+.lmap{height:300px;border-radius:6px;border:2px solid var(--dark);position:relative;z-index:0;margin:8px 0}
+.lmap.tall{height:340px}
+.xhair{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;pointer-events:none;z-index:500}
+.xhair:before,.xhair:after{content:"";position:absolute;background:#fff;box-shadow:0 0 0 1.5px #2a221c}
+.xhair:before{left:16px;top:0;width:2px;height:34px}.xhair:after{top:16px;left:0;height:2px;width:34px}
+.pickwrap{position:relative}
+.pin{width:0;height:0;overflow:visible}
+.pin span{position:absolute;left:-14px;top:-14px;width:28px;height:28px;border-radius:50%;border:2px solid #fff;color:#fff;font:700 13px/24px var(--font-b,serif);text-align:center;box-shadow:0 1px 4px #0008}
+.pin i{position:absolute;left:-60px;top:15px;width:120px;text-align:center;font:600 12px/1.1 var(--font-b,serif);font-style:normal;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000}
+.warnbox{background:#f3dfb0;border:1px solid #b8501d;border-radius:6px;padding:8px 10px;margin:8px 0;font-size:14px}
+.stat{font-size:13px;color:#5b4d39;margin:6px 0 0}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+<pattern id="pMud" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#a58d62"/><circle cx="2" cy="3" r=".9" fill="#6f5c3c"/><circle cx="7" cy="7" r=".9" fill="#6f5c3c"/><path d="M0 9 q2.5-2 5 0 t5 0" stroke="#8c7650" fill="none" stroke-width=".6"/></pattern>
+<pattern id="pGrass" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#928f52"/><path d="M2 11 L3 5 M5 11 L5 4 M8 11 L9 6 M10 11 L10.5 7" stroke="#636432" stroke-width="1" stroke-linecap="round" fill="none"/></pattern>
+</defs></svg>
+
+<div id="scroll">
+  <header class="top"><div class="top-in"><div class="plate">
+    <div><small id="hsub">Tidal water</small><h1>Tidewater Duck Log</h1></div>
+    <div class="cnt"><b id="hcount">0</b>hunts</div>
+  </div></div></header>
+  <main class="wrap" id="app"></main>
+</div>
+
+<div id="detail" role="dialog" aria-modal="true" aria-label="Hunt detail"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<nav class="nav" aria-label="Sections">
+  <button data-nav="journal">Journal</button>
+  <button data-nav="new">New hunt</button>
+  <button data-nav="spots">Spots</button>
+  <button data-nav="insights">Insights</button>
+</nav>
+
+<script src="vendor/leaflet.js"></script>
+<script src="live.js"></script>
+<script src="maps.js"></script>
+<script>
+/* ---------- constants ---------- */
+const DIRS=['N','NE','E','SE','S','SW','W','NW'];
+const DEG=[0,45,90,135,180,225,270,315];
+const STAGES=['Low','Flood','High','Ebb'];
+const SKY=['Clear','Overcast','Rain','Snow','Fog'];
+const SPECIES=['Mallard','Black duck','Wood duck','Teal','Bufflehead','Goldeneye','Eider','Scoter','Goose'];
+const TOOLS={Canoe:{c:'#3b2c1a'},Mallard:{c:'#66702f'},'Black duck':{c:'#3a2f26'},Teal:{c:'#8a5a2e'},Diver:{c:'#2c4156'},Goose:{c:'#6f6a60',s:1.5},Spinner:{c:'#b8501d'}};
+const TOOL_ORDER=['Canoe','Mallard','Black duck','Teal','Diver','Goose','Spinner','Erase'];
+const BAG0={Mallard:12,'Black duck':6,Teal:6,Diver:6,Goose:4,Spinner:1};
+const BAG_TYPES=Object.keys(BAG0);
+const HIST_LABELS=['3 days ago','2 days ago','Yesterday'];
+const BLIND0={x:180,y:238};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const dirName=d=>DIRS[Math.round((((d%360)+360)%360)/45)%8];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const total=h=>Object.values(h.birds||{}).reduce((a,b)=>a+b,0);
+const mudOp=h=>clamp(1-h.tideFt/7,0,0.95);
+const yd=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)/3;
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const TZ='America/New_York',BLAT=44.80,BLON=-68.78;
+let LAT=43.545,LON=-70.333;
+const isME=()=>!LIVE.state()||LIVE.state()==='ME';
+const r5=n=>Math.round(n*1e5)/1e5;
+function nyParts(ms){const f=new Intl.DateTimeFormat('en-US',{timeZone:TZ,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});const o={};f.formatToParts(ms).forEach(p=>o[p.type]=p.value);return o}
+function nyToEpoch(str){const [d,t]=str.split('T');const [Y,M,D]=d.split('-').map(Number);const [h,mi]=(t||'00:00').split(':').map(Number);const want=Date.UTC(Y,M-1,D,h,mi);let g=want;for(let i=0;i<3;i++){const p=nyParts(g);g+=want-Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute)}return g}
+function nyStr(ms){const p=nyParts(ms);return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`}
+function fmtT(ms){return new Date(ms).toLocaleTimeString('en-US',{timeZone:TZ,hour:'numeric',minute:'2-digit'})}
+function fmtDate(iso){const ms=nyToEpoch(iso);return new Date(ms).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:TZ})+' · '+fmtT(ms)}
+function sunPos(ms,lat,lon){
+  const R=Math.PI/180,d=ms/86400000+2440587.5-2451545.0;
+  const g=(357.529+0.98560028*d)*R,q=280.459+0.98564736*d;
+  const L=(q+1.915*Math.sin(g)+0.020*Math.sin(2*g))*R,e=(23.439-0.00000036*d)*R;
+  const ra=Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L)),dec=Math.asin(Math.sin(e)*Math.sin(L));
+  const H=((280.46061837+360.98564736629*d+lon)*R)-ra,phi=lat*R;
+  const alt=Math.asin(Math.sin(phi)*Math.sin(dec)+Math.cos(phi)*Math.cos(dec)*Math.cos(H));
+  const az=Math.atan2(-Math.cos(dec)*Math.sin(H),Math.sin(dec)*Math.cos(phi)-Math.cos(dec)*Math.sin(phi)*Math.cos(H));
+  return {alt:alt/R,az:((az/R)%360+360)%360};
+}
+function riseSet(day,lat,lon){
+  const m0=nyToEpoch(day+'T00:00');let rise=null,set=null,prev=sunPos(m0,lat,lon).alt;
+  for(let m=1;m<=1500;m++){const ms=m0+m*60000,a=sunPos(ms,lat,lon).alt;if(prev<-0.833&&a>=-0.833&&rise===null)rise=ms;if(prev>=-0.833&&a<-0.833)set=ms;prev=a}
+  return {rise,set};
+}
+/* Maine migratory hours: half hour before sunrise to sunset, on Bangor's table. Checked against published 2024 and 2025 rows, within a minute. */
+function legalHours(day){
+  if(isME()){const b=riseSet(day,BLAT,BLON);return {open:b.rise-30*60000,close:b.set-60000}}   // Maine: Bangor-based table
+  const b=riseSet(day,LAT,LON);return {open:b.rise-30*60000,close:b.set}                          // federal default: half hour before sunrise to sunset
+}
+function rayEdge(x,y,dx,dy){
+  const tx=dx>0?(344-x)/dx:dx<0?(16-x)/dx:Infinity,ty=dy>0?(424-y)/dy:dy<0?(16-y)/dy:Infinity,t=Math.min(tx,ty);
+  return {x:x+dx*t,y:y+dy*t};
+}
+function localNow(){return nyStr(Date.now())}
+function median(a){if(!a.length)return 0;const s=[...a].sort((x,y)=>x-y),m=Math.floor(s.length/2);return s.length%2?s[m]:(s[m-1]+s[m])/2}
+
+/* ---------- vintage duck-hunter camo, drawn once to a tile ---------- */
+function makeCamo(){
+  const W=360,H=360,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');const r=rng(1942);
+  x.fillStyle='#d3b98a';x.fillRect(0,0,W,H);
+  function blob(cx,cy,rad,color){
+    const k=4,ph=[],am=[];for(let i=0;i<k;i++){ph.push(r()*6.28);am.push(.1+r()*.2)}
+    const rot=r()*3.14,sx=1+r()*.9;
+    for(const ox of[-W,0,W])for(const oy of[-H,0,H]){
+      x.save();x.translate(cx+ox,cy+oy);x.rotate(rot);x.scale(sx,1);x.beginPath();
+      for(let i=0;i<=44;i++){const a=i/44*6.2832;let rr=rad;for(let j=0;j<k;j++)rr+=rad*am[j]*Math.sin((j+2)*a+ph[j]);const px=Math.cos(a)*rr,py=Math.sin(a)*rr;i?x.lineTo(px,py):x.moveTo(px,py)}
+      x.closePath();x.fillStyle=color;x.fill();x.restore();
+    }
+  }
+  [['#8d7557',6,46],['#9c5e45',6,38],['#706358',6,40],['#453a35',5,32]].forEach(([col,n,s])=>{for(let i=0;i<n;i++)blob(r()*W,r()*H,s*(.55+r()*.7),col)});
+  const url='url('+c.toDataURL('image/png')+')';
+  document.documentElement.style.setProperty('--camo',url);
+}
+
+/* ---------- data ---------- */
+function makeSpread(seed,n,distYd,windDir,mix,R){
+  const r=rng(seed),b=BLIND0,th=windDir*Math.PI/180;
+  const cx=b.x+Math.sin(th)*distYd*3,cy=b.y-Math.cos(th)*distYd*3,out=[];let g=0;
+  while(out.length<n&&g++<4000){
+    const a=r()*6.283,rr=Math.sqrt(r())*R,x=cx+Math.cos(a)*rr,y=cy+Math.sin(a)*rr;
+    if(Math.hypot(x-cx,y-cy)<R*.28)continue;
+    if(x<12||x>348||y<12||y>428)continue;
+    if(Math.hypot(x-b.x,y-b.y)<26)continue;
+    if(out.some(d=>Math.hypot(d.x-x,d.y-y)<9))continue;
+    out.push({x:Math.round(x),y:Math.round(y),t:mix[Math.floor(r()*mix.length)]});
+  }
+  return out;
+}
+const TH=[
+ [[52,44],[49,40],[46,36]],
+ [[58,50],[60,52],[61,54]],
+ [[55,47],[56,49],[57,50]],
+ [[50,40],[46,35],[42,31]],
+ [[53,42],[54,43],[56,45]],
+ [[48,41],[40,34],[35,27]]
+];
+const HD=[[45,0],[90,0],[90,90],[0,0],[90,0],[315,0]];
+const FB=[52,71,88,46,null,43];
+const SPI=['sp1','sp2','sp2','sp1','sp2','sp1'],SPN=['Creek Mouth','Back Channel','Back Channel','Creek Mouth','Back Channel','Creek Mouth'],QL=[4,1,2,5,1,5];
+const SPOTS0=[
+ {id:'sp1',name:'Creek Mouth',lat:43.5461,lon:-70.3318,status:'tried',notes:'Staked against the east bank of the main creek. The marsh edge breaks a northwest wind.',goodWinds:['NW','N'],minTide:3,heading:90,facing:0,sample:true},
+ {id:'sp2',name:'Back Channel',lat:43.5532,lon:-70.3401,status:'tried',notes:'Narrow channel behind the point. Birds rarely commit here.',goodWinds:['SW'],minTide:4,heading:0,facing:0,sample:true},
+ {id:'sp3',name:'East Bank Cove',lat:43.5489,lon:-70.3262,status:'candidate',notes:'Looked sheltered from a west wind on the map. Probably shallow at low water.',goodWinds:['W','SW'],minTide:5,heading:180,facing:0,sample:true}
+];
+function makeSamples(){
+  const dab=['Mallard','Mallard','Black duck','Teal'],mixd=['Mallard','Black duck','Teal','Diver','Goose'];
+  const S=[
+    ['2026-10-24T06:05','North Point',  'Flood',6.2,315,14,41,30.12,'Clear',    22,18,60,dab,{'Mallard':3,'Black duck':2,'Teal':2},'Birds worked the hole on the flood. Wind pushed them straight into the pocket.'],
+    ['2026-10-31T06:20','North Point',  'High', 9.4,180, 8,52,29.85,'Overcast', 38,12,60,dab,{'Black duck':1},'Spread was too far off. Birds flared around 40 yd. High water covered the bar.'],
+    ['2026-11-03T06:30','North Point',  'High', 8.8,225,10,48,29.90,'Rain',     30,16,60,dab,{'Black duck':2,'Teal':1},'Held up in the rain but nothing committed. Landing hole may have been too small.'],
+    ['2026-11-07T06:40','North Point',  'Ebb',  3.1,315,18,36,30.24,'Clear',    20,24,62,mixd,{'Mallard':4,'Black duck':3,'Bufflehead':2,'Goldeneye':1},'Best morning. Tight spread upwind, divers came in on the outside edge.'],
+    ['2026-11-14','North Point',        'Low',  0.8,270, 6,44,30.02,'Fog',      25,14,60,dab,{},'Flats were bare and most of the spread sat on mud. Dead slack, nothing moving.'],
+    ['2026-11-21T06:50','North Point',  'Flood',5.5,  0,20,29,30.31,'Overcast', 18,20,58,mixd,{'Mallard':5,'Black duck':2,'Teal':3,'Goose':1},'Hard north wind. Kept the hole close, birds poured in on the flood.']
+  ];
+  return S.map((s,i)=>{
+    const lh=legalHours(s[0].slice(0,10)),date=nyStr(lh.open+40*60000);
+    return {id:'s'+i,sample:true,date,spot:SPN[i],spotId:SPI[i],quality:QL[i],tempHist:TH[i],heading:HD[i][0],facing:HD[i][1],firstBird:FB[i]==null?null:nyStr(lh.open+FB[i]*60000).slice(11),tideStage:s[2],tideFt:s[3],windDir:s[4],windMph:s[5],tempF:s[6],pressure:s[7],sky:s[8],
+      blind:{...BLIND0},decoys:makeSpread(100+i*17,s[10],s[9],s[4],s[12],s[11]),birds:s[13],notes:s[14]};
+  });
+}
+let mem=null;
+function loadHunts(){try{const s=localStorage.getItem('tdl.v1');if(s)return JSON.parse(s)}catch(e){}return mem}
+function saveHunts(){mem=hunts;try{localStorage.setItem('tdl.v1',JSON.stringify(hunts))}catch(e){}}
+let hunts=loadHunts()||makeSamples();
+if(hunts.some(h=>h.sample&&(!h.tempHist||h.heading==null||h.spotId==null))){hunts=hunts.filter(h=>!h.sample).concat(makeSamples())}
+let memBag=null,bagFresh=true;
+function loadBag(){try{const s=localStorage.getItem('tdl.bag.v1');if(s){bagFresh=false;return {...BAG0,...JSON.parse(s)}}}catch(e){}return memBag?{...BAG0,...memBag}:{...BAG0}}
+function saveBag(){memBag=bag;bagFresh=false;try{localStorage.setItem('tdl.bag.v1',JSON.stringify(bag))}catch(e){}}
+let bag=loadBag(),bagOpen=bagFresh;
+let memSpots=null;
+function loadSpots(){try{const t=localStorage.getItem('tdl.spots.v1');if(t)return JSON.parse(t)}catch(e){}return memSpots||SPOTS0.map(x=>({...x}))}
+function saveSpots(){memSpots=spots;try{localStorage.setItem('tdl.spots.v1',JSON.stringify(spots))}catch(e){}}
+let spots=loadSpots();
+let planDay=nyStr(Date.now()).slice(0,10),editingSpot=null,confirmSpotDel=false,changingArea=false;
+let view='journal',draft=null,tideFilter='All',confirmDel=null;
+
+function setRef(d,sp){if(sp&&sp.lat!=null&&sp.lon!=null){d.ref=MAPS.refFor(sp.lat,sp.lon);d.blind={...BLIND0}}else d.ref=null}
+function initDraft(){
+  const d=newDraft(),last=hunts.filter(h=>!h.sample).slice(-1)[0];
+  const sp=spots.find(x=>last&&x.id===last.spotId)||spots[0];
+  if(sp){d.spotId=sp.id;d.spot=sp.name;d.heading=sp.heading==null?90:sp.heading;d.facing=sp.facing||0;setRef(d,sp)}
+  return d;
+}
+function newDraft(){
+  const last=hunts.length?hunts[hunts.length-1].spot:'';
+  return {date:localNow(),spot:'',spotId:null,quality:null,tideStage:'Flood',tideFt:5,windDir:315,windMph:10,tempF:40,pressure:30.0,sky:'Clear',
+    blind:{...BLIND0},decoys:[],birds:{},notes:'',tool:'Mallard',heading:90,facing:0,firstBird:null,tempHist:[[null,null],[null,null],[null,null]]};
+}
+
+/* ---------- map ---------- */
+function decoyMarkup(d,i,wd){
+  const T=TOOLS[d.t]||TOOLS.Mallard,s=T.s||1,rot=wd+((i*37)%41-20);
+  if(d.t==='Spinner')return `<g transform="translate(${d.x} ${d.y})"><circle r="5" class="spin"/><circle r="1.6" fill="${T.c}"/></g>`;
+  return `<g transform="translate(${d.x} ${d.y}) rotate(${rot}) scale(${s})"><ellipse rx="3.4" ry="5" fill="${T.c}" class="dk"/><circle cy="-6" r="2.3" fill="${T.c}" class="dk"/></g>`;
+}
+function mapSVG(h,o={}){
+  const b=h.blind,fr=clamp(h.tideFt/10,0,1),mud=mudOp(h),small=!!o.small,hd=h.heading==null?90:h.heading;
+  const rings=[20,30,40].map(y=>`<circle r="${y*3}" class="ring"/><text x="${y*3+4}" y="-4" class="rtxt">${y} yd</text>`).join('');
+  const dec=(h.decoys||[]).map((d,i)=>decoyMarkup(d,i,h.windDir)).join('');
+  let grid='';for(let i=0;i<=4;i++){grid+=`<line x1="${i*90}" y1="0" x2="${i*90}" y2="440"/>`}for(let j=0;j<=4;j++){grid+=`<line x1="0" y1="${j*90}" x2="360" y2="${j*90}"/>`}
+  const wind=o.nowind?'':`<g transform="translate(318 44)"><circle r="26" class="wbg"/><g transform="rotate(${h.windDir+180})"><path d="M0 -17 L7 -2 L2 -2 L2 15 L-2 15 L-2 -2 L-7 -2Z" class="warr"/></g><text y="42" text-anchor="middle" class="wtxt">${dirName(h.windDir)} ${h.windMph}</text></g>`;
+  const comp=`<g transform="translate(36 44)"><circle r="22" class="wbg"/><path d="M0 -16 L5 4 L0 1 L-5 4Z" class="narr"/><text y="-26" text-anchor="middle" class="nl">N</text></g>`;
+  const scale=small?'':`<g transform="translate(18 426)"><path d="M0 0H90M0 -4V4M90 -4V4" class="sbar"/><text x="45" y="-7" text-anchor="middle" class="stxt">30 yd</text></g>`;
+  return `<svg viewBox="0 0 360 440" class="map" ${o.edit?'id="editMap"':''} role="img" aria-label="Decoy spread map">
+<rect width="360" height="440" class="m-water"/>
+<rect width="360" height="440" fill="#1f4a5c" opacity="${(0.04+0.22*fr).toFixed(2)}"/>
+<g class="grid">${grid}</g>
+<path d="M0 0 L120 0 C100 38 52 62 0 74Z" class="m-grass"/>
+<path d="M0 396 C70 376 130 408 200 400 C270 392 320 408 360 392 L360 440 L0 440Z" class="m-grass"/>
+<path d="M360 150 C326 170 318 214 360 244Z" class="m-grass"/>
+<path class="bar" style="opacity:${mud.toFixed(2)}" d="M85 250 C90 205 150 190 195 195 C250 198 275 225 270 255 C265 295 210 305 160 300 C110 296 80 280 85 250Z"/>
+<path class="bar bar2" style="opacity:${mud.toFixed(2)}" d="M250 340 C280 320 330 330 336 360 C340 385 290 392 262 380 C240 370 236 352 250 340Z"/>
+<path class="isl" d="M148 235 C152 215 205 214 212 232 C218 252 190 262 165 260 C148 257 145 245 148 235Z"/>
+${small?'':`<g class="rings" transform="translate(${b.x} ${b.y})">${rings}</g>`}
+<g class="fx">${(small||!h.date)?'':fxMarkup(h)}</g>
+${o.extra||''}
+<g class="decoys">${dec}</g>
+<g class="blind" transform="translate(${b.x} ${b.y})"><g transform="rotate(${hd})"><path d="M0 -10 Q5 0 0 10 Q-5 0 0 -10Z" class="bl"/><path d="M-2.6 -2H2.6M-3 3H3" class="blm"/><circle cy="-7" r="1.5" fill="#b8501d"/></g><text y="19" text-anchor="middle" class="btxt">CANOE</text></g>
+${comp}${wind}${scale}
+</svg>`;
+}
+
+function fxMarkup(h){
+  const b=h.blind,hd=h.heading==null?90:h.heading,f=(hd+(h.facing||0))%360,R=120,a1=(f-30)*Math.PI/180,a2=(f+30)*Math.PI/180;
+  const pt=a=>`${(b.x+R*Math.sin(a)).toFixed(1)} ${(b.y-R*Math.cos(a)).toFixed(1)}`;
+  let out=`<path d="M${b.x} ${b.y} L${pt(a1)} A${R} ${R} 0 0 1 ${pt(a2)}Z" class="fov"/>`;
+  const sp=sunPos(nyToEpoch(h.date),LAT,LON);
+  if(sp.alt>0){
+    const dx=Math.sin(sp.az*Math.PI/180),dy=-Math.cos(sp.az*Math.PI/180),e=rayEdge(b.x,b.y,dx,dy);
+    out+=`<line x1="${b.x}" y1="${b.y}" x2="${e.x.toFixed(1)}" y2="${e.y.toFixed(1)}" class="sunline"/><g transform="translate(${e.x.toFixed(1)} ${e.y.toFixed(1)})"><circle r="8" class="sunc"/><text y="${e.y>380?-12:19}" text-anchor="middle" class="stxt">${Math.round(sp.alt)}° up</text></g>`;
+  }
+  return out;
+}
+/* ---------- spread stats ---------- */
+function spreadStats(h,svgEl){
+  const n=h.decoys.length;
+  if(!n)return 'No decoys placed yet. Pick a decoy type, then tap or drag on the map.';
+  const ds=h.decoys.map(d=>yd(d,h.blind)),near=Math.min(...ds),far=Math.max(...ds);
+  const cx=h.decoys.reduce((a,d)=>a+d.x,0)/n,cy=h.decoys.reduce((a,d)=>a+d.y,0)/n;
+  const dx=cx-h.blind.x,dy=cy-h.blind.y,cd=Math.hypot(dx,dy)/3;
+  const brg=(Math.atan2(dx,-dy)*180/Math.PI+360)%360;
+  let diff=Math.abs(brg-h.windDir);if(diff>180)diff=360-diff;
+  const rel=diff<=45?'upwind':diff>=135?'downwind':'crosswind';
+  let s=`${n} decoys · nearest ${near.toFixed(0)} yd · farthest ${far.toFixed(0)} yd<br>Spread centre ${cd.toFixed(0)} yd ${dirName(brg)} of canoe (${rel}, wind ${dirName(h.windDir)})`;
+  if(svgEl&&mudOp(h)>0.45){
+    let on=0;const ps=svgEl.querySelectorAll('.bar');
+    h.decoys.forEach(d=>{const p=new DOMPoint(d.x,d.y);for(const el of ps){if(el.isPointInFill(p)){on++;break}}});
+    if(on)s+=`<br><span class="warn">${on} decoys sit on exposed mud at this tide.</span>`;
+  }
+  return s;
+}
+
+/* ---------- temperature history ---------- */
+function trendText(h){
+  const t=h.tempHist;
+  if(!t||t.some(p=>!p||p[1]==null))return 'Enter the three overnight lows to see the trend.';
+  const l=t.map(p=>p[1]),d=l[2]-l[0],cat=d<=-5?'Cooling':d>=5?'Warming':'Steady';
+  return `Lows ${l.join(' → ')}°F. ${cat}, ${d>0?'+':''}${d}°F over three days. Coldest low ${Math.min(...l)}°F.`;
+}
+function histText(h){
+  const t=h.tempHist;
+  if(!t||t.every(p=>!p||(p[0]==null&&p[1]==null)))return 'Not logged';
+  return `Lows ${t.map(p=>p&&p[1]!=null?p[1]:'–').join(' / ')}°F<br>Highs ${t.map(p=>p&&p[0]!=null?p[0]:'–').join(' / ')}°F`;
+}
+
+/* ---------- views ---------- */
+function huntCard(h){
+  return `<article class="card hunt" data-act="open" data-id="${h.id}" role="button" tabindex="0" aria-label="Open hunt ${esc(fmtDate(h.date))}">
+<div class="thumb">${mapSVG(h,{small:true,nowind:true})}</div>
+<div class="hbody"><div class="stamp">${esc(fmtDate(h.date))}</div><h3>${esc(h.spot)}</h3>
+<div class="pills"><span class="pill">${h.tideStage} ${h.tideFt.toFixed(1)} ft</span><span class="pill">${dirName(h.windDir)} ${h.windMph} mph</span><span class="pill">${h.tempF}°F</span></div>
+<div class="bag"><b>${total(h)}</b> birds ${h.sample?'<span class="sample">SAMPLE</span>':''}</div></div></article>`;
+}
+function journalView(){
+  const list=[...hunts].sort((a,b)=>b.date.localeCompare(a.date));
+  const hasSample=hunts.some(h=>h.sample);
+  return `${list.map(huntCard).join('')}
+<section class="card"><h2 class="tag">Test build</h2>
+<p style="margin:4px 0 0">${hasSample?'The sample hunts are made up so you can see the journal and insights working. ':''}Tide and weather are live. Your data stays on this phone, so use Insights, Your data, to export a backup now and then.</p>
+${hasSample?'<button class="btn ghost full" data-act="clearsamples">Remove sample hunts</button>':''}</section>`;
+}
+function draftView(){
+  const d=draft;
+  return `<section class="card"><h2 class="tag">Conditions</h2>
+<div class="row"><label for="f-date">Date and time</label><input id="f-date" type="datetime-local" value="${d.date}"></div>
+<div class="row"><span class="lab">Spot</span><div class="chips" id="g-spot"></div></div>
+<button class="btn ghost full" data-act="autofill">Fill from live data</button>
+<button class="btn ghost full" data-act="gpsdraft" style="margin-top:8px">Set canoe position from GPS</button>
+<p class="note">${fillNote()}</p>
+<div class="row"><span class="lab">Tide stage</span><div class="chips" id="g-stage"></div></div>
+<div class="row"><label for="f-tide">Water height <output id="o-tide"></output></label><input id="f-tide" type="range" min="-1" max="11" step="0.1"></div>
+<div class="row"><span class="lab">Wind from</span><div class="chips" id="g-wind"></div></div>
+<div class="row"><label for="f-mph">Wind speed <output id="o-mph"></output></label><input id="f-mph" type="range" min="0" max="35" step="1"></div>
+<div class="two"><div class="row"><label for="f-temp">Temp °F</label><input id="f-temp" type="number" inputmode="numeric" min="-20" max="100"></div>
+<div class="row"><label for="f-press">Pressure inHg</label><input id="f-press" type="number" inputmode="decimal" step="0.01" min="28" max="31"></div></div>
+<div class="row"><span class="lab">Sky</span><div class="chips" id="g-sky"></div></div>
+<div class="row"><span class="lab">Past 3 days, °F</span>
+<div class="hist"><span class="hh"></span><span class="hh">Low</span><span class="hh">High</span>
+${[0,1,2].map(i=>`<span class="d">${HIST_LABELS[i]}</span><input id="h-lo${i}" type="number" inputmode="numeric" aria-label="Low ${HIST_LABELS[i]}"><input id="h-hi${i}" type="number" inputmode="numeric" aria-label="High ${HIST_LABELS[i]}">`).join('')}
+</div><p class="note" id="trend" style="margin-top:4px"></p></div></section>
+
+<section class="card"><h2 class="tag">Sun and hours</h2><div id="sunbox"></div></section>
+<section class="card"><h2 class="tag">Spread</h2>
+<p class="note" style="margin:2px 0 0">Tap or drag to lay decoys. Heads face into the wind. Shaded mud shows the flats at this tide. Counts follow your decoy bag. Pick Canoe to move your staked spot.</p>
+<div class="row"><span class="lab">Canoe bow points</span><div class="chips" id="g-head"></div></div>
+<div class="row"><span class="lab">You face</span><div class="chips" id="g-face"></div></div>
+<div class="tools" id="g-tools" style="margin-bottom:12px"></div>
+<div id="mapWrap"></div>
+<p class="stats" id="stats"></p>
+<div class="two" style="margin-top:12px"><button class="btn small ghost" data-act="undo">Undo last</button><button class="btn small ghost" data-act="clearmap">Clear spread</button></div>
+<button class="btn small ghost full" data-act="bagtoggle" style="margin-top:12px">My decoy bag</button><div id="bagp"></div></section>
+
+<section class="card"><h2 class="tag">Results</h2><div class="sp" id="g-birds"></div>
+<div class="row"><span class="lab">How was the hunt</span><div class="chips" id="g-qual"></div></div>
+<div class="row"><label for="f-first">First bird in, time</label><input id="f-first" type="time"><p class="note" id="fbnote" style="margin:0"></p></div>
+<div class="row"><label for="f-notes">What I would change next time</label><textarea id="f-notes" placeholder="Where birds flared, what worked, what the water was doing"></textarea></div></section>
+<button class="btn rust full" data-act="save" style="margin-bottom:8px">Save hunt</button>`;
+}
+function chipsHTML(items,sel,act,cls=''){return items.map((it,i)=>`<button type="button" class="chip ${cls} ${String(it)===String(sel)?'on':''}" data-act="${act}" data-v="${i}" aria-pressed="${String(it)===String(sel)}">${it}</button>`).join('')}
+function syncDraft(){
+  const d=draft,$=id=>document.getElementById(id);
+  $('f-date').value=d.date;syncSpot();
+  $('f-tide').value=d.tideFt;$('o-tide').textContent=d.tideFt.toFixed(1)+' ft';
+  $('f-mph').value=d.windMph;$('o-mph').textContent=d.windMph+' mph';
+  $('f-temp').value=d.tempF;$('f-press').value=d.pressure;$('f-notes').value=d.notes;
+  $('g-stage').innerHTML=STAGES.map((s,i)=>`<button type="button" class="chip ${s===d.tideStage?'on':''}" data-act="stage" data-v="${i}" aria-pressed="${s===d.tideStage}">${s}</button>`).join('');
+  $('g-wind').innerHTML=DIRS.map((s,i)=>`<button type="button" class="chip ${DEG[i]===d.windDir?'on':''}" data-act="wdir" data-v="${i}" aria-pressed="${DEG[i]===d.windDir}">${s}</button>`).join('');
+  $('g-sky').innerHTML=SKY.map((s,i)=>`<button type="button" class="chip ${s===d.sky?'on':''}" data-act="sky" data-v="${i}" aria-pressed="${s===d.sky}">${s}</button>`).join('');
+  syncHist();syncBag();syncHead();syncQual();syncTools();syncBirds();document.getElementById('f-first').value=draft.firstBird||'';redrawMap();
+}
+function placed(t){return draft.decoys.filter(d=>d.t===t).length}
+function syncTools(){
+  document.getElementById('g-tools').innerHTML=TOOL_ORDER.map(t=>{
+    const c=TOOLS[t]?TOOLS[t].c:'#b8501d',isBag=BAG_TYPES.includes(t),left=isBag?bag[t]-placed(t):0,out=isBag&&left<=0;
+    return `<button type="button" class="chip ${t===draft.tool?'on':''} ${out?'out':''}" data-act="tool" data-v="${t}" aria-pressed="${t===draft.tool}">${t!=='Erase'?`<span class="swatch" style="background:${c}"></span>`:''}${t}${isBag?`<span class="ct">${left} left</span>`:''}</button>`}).join('');
+}
+function bagHTML(){
+  return `<div class="bagp"><div class="lab" style="margin-bottom:10px">How many of each you own</div><div class="sp">${BAG_TYPES.map(t=>`<div><span class="n">${t}</span><span class="step"><button type="button" data-act="bagminus" data-v="${t}" aria-label="Fewer ${t} in bag">−</button><output>${bag[t]}</output><button type="button" data-act="bagplus" data-v="${t}" aria-label="More ${t} in bag">+</button></span></div>`).join('')}</div><p class="note">The map stops you at these counts. ${bagFresh?'These starting numbers are placeholders, so set what you actually own. ':''}Saved on this device.</p></div>`;
+}
+function syncBag(){const el=document.getElementById('bagp');if(el)el.innerHTML=bagOpen?bagHTML():''}
+function syncHist(){
+  const t=draft.tempHist||(draft.tempHist=[[null,null],[null,null],[null,null]]);
+  for(let i=0;i<3;i++){document.getElementById('h-lo'+i).value=t[i][1]==null?'':t[i][1];document.getElementById('h-hi'+i).value=t[i][0]==null?'':t[i][0]}
+  document.getElementById('trend').textContent=trendText(draft);
+}
+function syncBirds(){
+  document.getElementById('g-birds').innerHTML=SPECIES.map(s=>`<div><span class="n">${s}</span><span class="step"><button type="button" data-act="bm" data-v="${s}" aria-label="Fewer ${s}">−</button><output>${draft.birds[s]||0}</output><button type="button" data-act="bp" data-v="${s}" aria-label="More ${s}">+</button></span></div>`).join('');
+}
+function satOn(h){return !!(h.ref&&MAPS.have()&&navigator.onLine!==false)}
+function satWrap(h,o){const on=satOn(h);return `<div class="satwrap ${on?'sat':''}">${on?'<div id="satmap"></div>':''}${mapSVG(h,o)}</div>${on?'<p class="satcred">Imagery: USGS National Map. Decoys stay where you placed them on the ground.</p>':''}`}
+function mountSatIn(root,h){if(!satOn(h))return;const el=root.querySelector('#satmap'),w=root.querySelector('.satwrap');if(el&&!MAPS.mountSat(el,h.ref)&&w)w.classList.remove('sat')}
+function redrawMap(){
+  const w=document.getElementById('mapWrap');w.innerHTML=satWrap(draft,{edit:true});mountSatIn(w,draft);
+  updateStats();syncSun();
+}
+function bagLine(){const cap=BAG_TYPES.reduce((a,t)=>a+bag[t],0);return `<b>${draft.decoys.length} of ${cap} decoys out</b><br>`}
+function updateStats(){
+  const svg=document.getElementById('editMap');if(!svg)return;
+  document.getElementById('stats').innerHTML=bagLine()+spreadStats(draft,svg);
+  if(document.getElementById('g-tools'))syncTools();
+}
+/* ---------- spots, sample forecast, scorecard ---------- */
+const START_MIN=40;
+const maxBirds=()=>Math.max(1,...hunts.map(total));
+function goodness(h){return h.quality!=null?(h.quality-1)/4:total(h)/maxBirds()}
+function isGood(h){return h.quality!=null?h.quality>=4:(total(h)>0&&total(h)>=median(hunts.map(total)))}
+function hash(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+const angd=(a,b)=>Math.abs(((a-b+540)%360)-180);
+function dayAdd(day,k){return nyStr(nyToEpoch(day+'T12:00')+k*86400000).slice(0,10)}
+function dayIdx(day){return Math.round(Date.parse(day+'T12:00:00Z')/86400000)}
+function lowOn(day){const r=rng(hash('low'+day));return Math.round(33+7*Math.sin(dayIdx(day)*0.8)+(r()-.5)*8)}
+function tideH(day,ms){const v=LIVE.tideAt(ms);return v==null?tideSample(day,ms):v}
+function tideSample(day,ms){
+  const di=dayIdx(day),hi=nyToEpoch(day+'T00:00')+((di*50.47+180)%745.2)*60000,amp=4.4+0.6*Math.cos(2*Math.PI*di/14.77);
+  return 5+amp*Math.cos(2*Math.PI*(ms-hi)/(745.2*60000));
+}
+function stageAt(ms){
+  const ev=LIVE.events;
+  if(ev.length>1){
+    let i=0;while(i<ev.length-1&&ev[i+1].t<=ms)i++;
+    const a=ev[i],b=ev[i+1];
+    if(a&&b){
+      if(ms-a.t<=45*60000)return a.type==='H'?'High':'Low';
+      if(b.t-ms<=45*60000)return b.type==='H'?'High':'Low';
+      return b.type==='H'?'Flood':'Ebb';
+    }
+  }
+  const h0=tideSample(nyStr(ms).slice(0,10),ms),sl=tideSample(nyStr(ms).slice(0,10),ms+600000)-tideSample(nyStr(ms).slice(0,10),ms-600000);
+  return h0<2?'Low':h0>8?'High':sl>0?'Flood':'Ebb';
+}
+function forecastDay(day){
+  const base=sampleForecast(day),wx=LIVE.wxAt(base.start),lt=LIVE.tideAt(base.start)!=null;
+  if(wx){
+    base.wdir=DEG[Math.round(wx.wdir/45)%8];base.mph=wx.wmph;base.sky=wx.sky;base.temp=wx.temp;base.press=wx.press;
+    const lows=[-3,-2,-1].map(k=>{const d=LIVE.dayTemps(dayAdd(day,k));return d?d.lo:null});
+    if(lows.every(x=>x!=null))base.lows=lows;else base.lowsSample=true;
+  }
+  if(lt)base.stage=stageAt(base.start);
+  base.liveWx=!!wx;base.liveTide=lt;base.sunday=isME()&&base.sunday;
+  return base;
+}
+function sampleForecast(day){
+  const r=rng(hash('fc'+day)),lh=legalHours(day),start=lh.open+START_MIN*60000,h0=tideH(day,start),sl=tideH(day,start+600000)-tideH(day,start-600000);
+  const stage=h0<2?'Low':h0>8?'High':sl>0?'Flood':'Ebb';
+  const dow=new Date(nyToEpoch(day+'T12:00')).toLocaleDateString('en-US',{weekday:'long',timeZone:TZ});
+  return {day,lh,start,h0,stage,wdir:DEG[Math.floor(r()*8)],mph:4+Math.floor(r()*19),sky:SKY[Math.floor(r()*5)],lows:[-3,-2,-1].map(k=>lowOn(dayAdd(day,k))),temp:lowOn(day)+2,sunday:dow==='Sunday'};
+}
+const catOfLows=l=>{const d=l[2]-l[0];return d<=-5?'Cooling':d>=5?'Warming':'Steady'};
+function sunCatAt(ms,hd,fc){
+  const sp=sunPos(ms,LAT,LON);if(sp.alt<=0)return {c:'Dark',sp,rel:0};
+  const fb=(hd+fc)%360,rel=Math.round(((sp.az-fb+540)%360)-180);
+  return {c:Math.abs(rel)<=45?'In face':Math.abs(rel)>=135?'At back':'Side',sp,rel};
+}
+function avgBy(list,fn,key){const l=list.filter(h=>fn(h)===key);return l.length?l.reduce((a,h)=>a+goodness(h),0)/l.length:null}
+function tideWindow(day,start,need){
+  let max=-99,min=99,minT=start,reach=null;
+  for(let k=0;k<=18;k++){const ms=start+k*10*60000,v=tideH(day,ms);if(v>max)max=v;if(v<min){min=v;minT=ms}if(reach===null&&v>=need)reach=ms}
+  return {max,min,minT,reach};
+}
+function scoreSpot(spot,fc){
+  const sh=hunts.filter(h=>h.spotId===spot.id),good=sh.filter(isGood),flags=[];
+  const set=new Set([...(spot.goodWinds||[]),...good.map(h=>dirName(h.windDir))]);
+  let wind=50,wd=`${dirName(fc.wdir)} ${fc.mph} mph. No wind notes for this spot yet`;
+  if(set.size){
+    const dmin=Math.min(...[...set].map(n=>angd(fc.wdir,DEG[DIRS.indexOf(n)])));
+    const ds=dmin<=22?100:dmin<=45?75:dmin<=90?35:0,sp=good.map(h=>h.windMph);let f=1;
+    if(sp.length>=2){const av=sp.reduce((a,b)=>a+b,0)/sp.length;f=clamp(1-Math.abs(fc.mph-av)/20,.4,1)}
+    wind=Math.round(ds*f);wd=`${dirName(fc.wdir)} ${fc.mph} mph. Works here: ${[...set].join(', ')}`;
+  }
+  if(fc.mph>=22)flags.push('Strong wind for a canoe. Think hard about this one.');
+  const need=spot.minTide||0,tw=tideWindow(fc.day,fc.start,need),shallow=tw.max<need;let tide=50,td=`${fc.stage} at start, ${fc.h0.toFixed(1)} ft`;
+  if(shallow){tide=0;flags.push(`Water tops out at ${tw.max.toFixed(1)} ft in the first three hours, under the ${need} ft you need here.`)}
+  else{
+    if(good.length){
+      const cnt={};good.forEach(h=>cnt[h.tideStage]=(cnt[h.tideStage]||0)+1);const mx=Math.max(...Object.values(cnt));
+      tide=cnt[fc.stage]?Math.round(cnt[fc.stage]/mx*100):20;
+      td+=cnt[fc.stage]?`. ${cnt[fc.stage]} of ${good.length} good hunts here were on ${fc.stage}`:`. None of your good hunts here were on ${fc.stage}`;
+    }
+    if(fc.h0<need){tide=Math.min(tide,40);flags.push(`Too shallow at ${fmtT(fc.start)} (${fc.h0.toFixed(1)} ft). Water reaches ${need} ft around ${fmtT(tw.reach)}, so plan a later start.`)}
+    else if(tw.min<need){tide=Math.round(tide*.7);flags.push(`Water drops to ${tw.min.toFixed(1)} ft by ${fmtT(tw.minT)}, under the ${need} ft you need to float out.`)}
+  }
+  const wl=hunts.filter(h=>h.tempHist&&h.tempHist.every(p=>p&&p[1]!=null)),cc=catOfLows(fc.lows),byCat={};
+  ['Cooling','Steady','Warming'].forEach(c=>byCat[c]=avgBy(wl,h=>catOfLows(h.tempHist.map(p=>p[1])),c));
+  const mxc=Math.max(0.0001,...Object.values(byCat).filter(v=>v!=null));
+  const cold=byCat[cc]!=null?Math.round(byCat[cc]/mxc*100):50,cd=`Lows ${fc.lows.join(' → ')}°F, ${cc.toLowerCase()}`;
+  const sc=sunCatAt(fc.start,spot.heading==null?90:spot.heading,spot.facing||0),bySun={};
+  ['In face','Side','At back','Dark'].forEach(c=>bySun[c]=avgBy(hunts,h=>sunCat(h),c));
+  const mxs=Math.max(0.0001,...Object.values(bySun).filter(v=>v!=null));
+  const sun=bySun[sc.c]!=null?Math.round(bySun[sc.c]/mxs*100):50;
+  const sd=sc.sp.alt>0?`Sun ${sc.sp.alt<1?'just up':Math.round(sc.sp.alt)+'° up'}, ${sc.c==='Side'?'off to the side':sc.c==='In face'?'in your face':'at your back'}`:'Sun not up at start';
+  const pool=sh.length>=2?sh:hunts;let sw=0,sg=0;
+  pool.forEach(h=>{
+    const lh=h.tempHist&&h.tempHist.every(p=>p&&p[1]!=null)?h.tempHist.map(p=>p[1]):null;
+    const dd=[angd(fc.wdir,h.windDir)/90,(fc.mph-h.windMph)/12,(fc.h0-h.tideFt)/3,lh?((fc.lows[2]-fc.lows[0])-(lh[2]-lh[0]))/8:0];
+    const w=Math.exp(-dd.reduce((a,b)=>a+b*b,0)/2);sw+=w;sg+=w*goodness(h);
+  });
+  const match=pool.length?Math.round(((sg/Math.max(sw,1e-9))*100*sw+25)/(sw+.5)):50;
+  const md=pool.length?`Compared with ${pool.length} logged hunt${pool.length>1?'s':''}${sh.length>=2?' here':' across all spots'}`:'No hunts logged yet';
+  let overall=Math.round(wind*.3+tide*.25+cold*.15+sun*.1+match*.2);
+  if(shallow)overall=Math.min(overall,15);
+  if(fc.sunday){overall=0;flags.unshift('Sunday hunting is illegal in Maine.')}
+  return {overall,flags,n:sh.length,good:good.length,comps:[{label:'Wind',score:wind,detail:wd},{label:'Tide',score:tide,detail:td},{label:'Cold snap',score:cold,detail:cd},{label:'Sun',score:sun,detail:sd},{label:'Match',score:match,detail:md}]};
+}
+const scoreCol=v=>v>=70?'var(--good)':v>=40?'#c98f1a':'var(--rust)';
+const scoreWord=v=>v>=70?'Strong':v>=50?'Fair':'Weak';
+function scoreCard(spot,r){
+  return `<section class="card"><h2 class="tag">${esc(spot.name)}</h2>
+<div class="srow"><div class="big" style="color:${scoreCol(r.overall)}">${r.overall}</div><div><div class="stamp">${scoreWord(r.overall)} · ${spot.status==='tried'?'Tried':'Candidate'}</div><p class="note" style="margin:2px 0 0">${r.n?`Based on ${r.n} hunt${r.n>1?'s':''} here, ${r.good} rated good.`:'No hunts here yet, so this leans on your notes.'}</p></div></div>
+${r.comps.map(c=>`<div class="sc"><span>${c.label}</span><span class="track"><i style="width:${c.score}%;background-color:${scoreCol(c.score)}"></i></span><span class="scv">${c.score}</span></div><p class="scd">${esc(c.detail)}</p>`).join('')}
+${r.flags.map(f=>`<p class="warn" style="margin:8px 0 0">${esc(f)}</p>`).join('')}
+${spot.notes?`<p class="note">${esc(spot.notes)}</p>`:''}
+<div class="two" style="margin-top:12px"><button class="btn small" data-act="hunthere" data-v="${spot.id}">Hunt here</button><button class="btn small ghost" data-act="spedit" data-v="${spot.id}">Edit spot</button></div></section>`;
+}
+function tideSVG(fc){
+  const t0=nyToEpoch(fc.day+'T04:00'),t1=nyToEpoch(fc.day+'T18:00'),W=340,H=120,X=ms=>10+(ms-t0)/(t1-t0)*W,Y=v=>H-10-(v+1)/12*(H-26);
+  let d='';for(let ms=t0;ms<=t1;ms+=10*60000)d+=(d?'L':'M')+X(ms).toFixed(1)+' '+Y(tideH(fc.day,ms)).toFixed(1);
+  const a=X(fc.lh.open),b=X(fc.lh.open+180*60000);
+  const hrs=[6,9,12,15,18].map(h=>`<text x="${X(nyToEpoch(fc.day+'T'+String(h).padStart(2,'0')+':00')).toFixed(1)}" y="${H+8}" text-anchor="middle" class="rtxt">${h>12?(h-12)+'p':h===12?'12p':h+'a'}</text>`).join('');
+  return `<svg viewBox="0 0 360 ${H+14}" class="tide" role="img" aria-label="Sample tide curve for the day"><rect x="${a.toFixed(1)}" y="4" width="${(b-a).toFixed(1)}" height="${H-14}" class="tw"/><path d="${d}" class="tc"/><circle cx="${X(fc.start).toFixed(1)}" cy="${Y(fc.h0).toFixed(1)}" r="5" class="td"/>${hrs}</svg>`;
+}
+function spotForm(){
+  const e=editingSpot,isNew=!spots.some(x=>x.id===e.id);
+  const chip=(on,act,v,label)=>`<button type="button" class="chip ${on?'on':''}" data-act="${act}" data-v="${v}" aria-pressed="${on}">${label}</button>`;
+  return `<section class="card"><h2 class="tag">${isNew?'New spot':'Edit spot'}</h2>
+<div class="row"><label for="sp-name">Name</label><input id="sp-name" type="text" value="${esc(e.name)}" autocomplete="off"></div>
+<div class="row"><label for="sp-notes">Notes</label><textarea id="sp-notes" placeholder="Where you stake, how it sets up, what shelters it">${esc(e.notes||'')}</textarea></div>
+<div class="row"><span class="lab">Location</span><p class="note" style="margin:0 0 4px">Drag the map until the crosshair is on the spot where you would stake the canoe.</p><div class="pickwrap"><div id="pickmap" class="lmap"></div><div class="xhair"></div></div><button type="button" class="btn small ghost" data-act="spgps">Use my location</button><p class="satcred">Imagery: USGS National Map</p></div>
+<div class="row"><span class="lab">Status</span><div class="chips">${chip(e.status==='candidate','spstatus','candidate','Candidate')}${chip(e.status==='tried','spstatus','tried','Tried')}</div></div>
+<div class="row"><span class="lab">Winds that should work here</span><div class="chips">${DIRS.map(n=>chip((e.goodWinds||[]).includes(n),'spwind',n,n)).join('')}</div></div>
+<div class="row"><label for="sp-min">Water needed to float in <output id="o-min">${e.minTide} ft</output></label><input id="sp-min" type="range" min="0" max="8" step="0.5" value="${e.minTide}"></div>
+<div class="row"><span class="lab">Usual canoe bow</span><div class="chips">${DIRS.map((n,i)=>chip(DEG[i]===e.heading,'sphead',i,n)).join('')}</div></div>
+<div class="row"><span class="lab">You usually face</span><div class="chips">${['Bow','Starboard','Stern','Port'].map((n,i)=>chip((e.facing||0)===i*90,'spface',i,n)).join('')}</div></div>
+<div class="two" style="margin-top:14px"><button class="btn rust" data-act="spsave">Save spot</button><button class="btn ghost" data-act="spcancel">Cancel</button></div>
+${isNew?'':'<button class="btn ghost full" data-act="spdel">Delete spot</button>'}</section>`;
+}
+function spotsView(){
+  if(editingSpot)return spotForm();
+  if(!LIVE.home||changingArea)return areaCard();
+  const today=nyStr(Date.now()).slice(0,10),days=[0,1,2,3,4,5,6].map(k=>dayAdd(today,k));
+  if(!days.includes(planDay))planDay=today;
+  const fc=forecastDay(planDay),lab=d=>new Date(nyToEpoch(d+'T12:00')).toLocaleDateString('en-US',{weekday:'short',day:'numeric',timeZone:TZ});
+  const rs=spots.map(sp=>({sp,r:scoreSpot(sp,fc)})).sort((a,b)=>b.r.overall-a.r.overall);
+  return `<section class="card"><h2 class="tag">Plan</h2>
+<div class="chips">${days.map(d=>`<button type="button" class="chip ${d===planDay?'on':''}" data-act="planday" data-v="${d}" aria-pressed="${d===planDay}">${lab(d)}</button>`).join('')}</div>
+${liveNote(fc)}
+<dl class="kv"><dt>Wind</dt><dd>From ${dirName(fc.wdir)}, ${fc.mph} mph</dd><dt>Tide at start</dt><dd>${fc.stage}, ${fc.h0.toFixed(1)} ft</dd><dt>Past 3 lows</dt><dd>${fc.lows.join(' / ')}°F</dd><dt>Sky</dt><dd>${fc.sky}</dd><dt>Legal hours</dt><dd>${fmtT(fc.lh.open)} to ${fmtT(fc.lh.close)}</dd></dl>
+${tideSVG(fc)}
+<p class="note">Start is assumed ${START_MIN} minutes after legal opening, marked by the dot. The shaded band is the first three hours.</p>${rulesNote()}</section>
+${spots.some(x=>x.lat!=null)?`<section class="card"><h2 class="tag">Spot map</h2><div id="ovmap" class="lmap tall"></div><p class="satcred">Pins show each spot's score for the day picked above. Tap one to edit it. Imagery: USGS National Map.</p></section>`:''}
+${rs.length?rs.map(x=>scoreCard(x.sp,x.r)).join(''):'<section class="card"><h2 class="tag">No spots yet</h2><p style="margin:2px 0 0">Add a spot to see how each day scores for it.</p></section>'}
+<button class="btn full" data-act="spedit" data-v="new" style="margin-bottom:8px">Add a spot</button>`;
+}
+function sunSummary(h){
+  const day=h.date.slice(0,10),ms=nyToEpoch(h.date),lh=legalHours(day),rs=riseSet(day,LAT,LON),sp=sunPos(ms,LAT,LON);
+  const fb=((h.heading==null?90:h.heading)+(h.facing||0))%360,rel=Math.round(((sp.az-fb+540)%360)-180);
+  const dow=new Date(nyToEpoch(day+'T12:00')).toLocaleDateString('en-US',{weekday:'long',timeZone:TZ});
+  return {day,ms,lh,rs,sp,fb,rel,sunday:dow==='Sunday',afterOpen:Math.round((ms-lh.open)/60000)};
+}
+function fbMin(h){if(!h.firstBird)return null;const lh=legalHours(h.date.slice(0,10));return Math.round((nyToEpoch(h.date.slice(0,10)+'T'+h.firstBird)-lh.open)/60000)}
+const _sc=new Map();
+function sunCat(h){const k=h.date+'|'+h.heading+'|'+h.facing;if(_sc.has(k))return _sc.get(k);const s=sunSummary(h);const c=s.sp.alt<=0?'Dark':Math.abs(s.rel)<=45?'In face':Math.abs(s.rel)>=135?'At back':'Side';_sc.set(k,c);return c}
+function relText(s){return Math.abs(s.rel)<=45?'in your face':Math.abs(s.rel)>=135?'at your back':(s.rel<0?'off your left':'off your right')}
+function syncSun(){
+  const el=document.getElementById('sunbox');if(!el||!draft)return;
+  const s=sunSummary(draft);let warn='';
+  if(s.sunday)warn+='<p class="warn" style="margin:8px 0 0">Sunday hunting is illegal in Maine.</p>';
+  if(s.afterOpen<0)warn+=`<p class="warn" style="margin:8px 0 0">Start time is ${-s.afterOpen} min before legal opening.</p>`;
+  else if(s.ms>s.lh.close)warn+='<p class="warn" style="margin:8px 0 0">Start time is after legal closing.</p>';
+  el.innerHTML=`<dl class="kv"><dt>Sunrise</dt><dd>${fmtT(s.rs.rise)}</dd><dt>Sunset</dt><dd>${fmtT(s.rs.set)}</dd><dt>Legal hours</dt><dd>${fmtT(s.lh.open)} to ${fmtT(s.lh.close)}</dd><dt>Sun at start</dt><dd>${s.sp.alt>0?`${Math.round(s.sp.alt)}° up, from ${dirName(s.sp.az)}`:'Below the horizon'}</dd>${s.sp.alt>0?`<dt>Sun vs you</dt><dd>${Math.abs(s.rel)}° ${s.rel<0?'left':'right'} of where you face, ${relText(s)}</dd>`:''}</dl>${warn}<p class="note">Legal hours are half an hour before sunrise to sunset, worked out the way Maine's Bangor-based table is. They land within a minute or two of the posted table, and the posted table is the one that counts.</p>`;
+  const fn=document.getElementById('fbnote'),m=fbMin(draft);
+  if(fn)fn.textContent=m==null?'':(m>=0?`${m} min after legal opening`:`${-m} min before legal opening`);
+}
+function syncSpot(){
+  document.getElementById('g-spot').innerHTML=spots.map(sp=>`<button type="button" class="chip ${sp.id===draft.spotId?'on':''}" data-act="spot" data-v="${sp.id}" aria-pressed="${sp.id===draft.spotId}">${esc(sp.name)}</button>`).join('')+'<button type="button" class="chip" data-act="spedit" data-v="new">+ New spot</button>';
+}
+function syncQual(){
+  document.getElementById('g-qual').innerHTML=['Slow','Meh','Okay','Good','Great'].map((n,i)=>`<button type="button" class="chip ${draft.quality===i+1?'on':''}" data-act="qual" data-v="${i+1}" aria-pressed="${draft.quality===i+1}">${i+1} ${n}</button>`).join('');
+}
+function syncHead(){
+  const hd=draft.heading==null?90:draft.heading,fc=draft.facing||0;
+  document.getElementById('g-head').innerHTML=DIRS.map((n,i)=>`<button type="button" class="chip ${DEG[i]===hd?'on':''}" data-act="head" data-v="${i}" aria-pressed="${DEG[i]===hd}">${n}</button>`).join('');
+  document.getElementById('g-face').innerHTML=['Bow','Starboard','Stern','Port'].map((n,i)=>`<button type="button" class="chip ${fc===i*90?'on':''}" data-act="face" data-v="${i}" aria-pressed="${fc===i*90}">${n}</button>`).join('');
+}
+function sunDetailRows(h){
+  const s=sunSummary(h),m=fbMin(h);
+  return `<dt>Sunrise</dt><dd>${fmtT(s.rs.rise)}</dd><dt>Legal hours</dt><dd>${fmtT(s.lh.open)} to ${fmtT(s.lh.close)}</dd><dt>Sun at start</dt><dd>${s.sp.alt>0?`${Math.round(s.sp.alt)}° up, ${Math.abs(s.rel)}° ${s.rel<0?'left':'right'} of where you faced, ${relText(s)}`:'Below the horizon'}</dd><dt>First bird</dt><dd>${h.firstBird?`${fmtT(nyToEpoch(s.day+'T'+h.firstBird))}, ${m} min after opening`:'Not logged'}</dd>`;
+}
+function insightsView(){
+  const filt=tideFilter==='All'?hunts:hunts.filter(h=>h.tideStage===tideFilter);
+  const avg=a=>a.length?a.reduce((x,h)=>x+total(h),0)/a.length:0;
+  const byTide=STAGES.map(s=>{const l=hunts.filter(h=>h.tideStage===s);return {label:s,avg:avg(l),n:l.length}}).filter(r=>r.n);
+  const byWind=DIRS.map(s=>{const l=filt.filter(h=>dirName(h.windDir)===s);return {label:s,avg:avg(l),n:l.length}}).filter(r=>r.n);
+  const bars=rows=>{const mx=Math.max(1,...rows.map(r=>r.avg));return rows.map(r=>`<div class="bar-row"><span>${r.label}</span><span class="track"><i style="width:${(r.avg/mx*100).toFixed(0)}%"></i></span><span class="bv">${r.avg.toFixed(1)} <small>n=${r.n}</small></span></div>`).join('')};
+  const med=median(filt.map(total));
+  const good=filt.filter(h=>total(h)>0&&total(h)>=med),rest=filt.filter(h=>!(total(h)>0&&total(h)>=med));
+  let dots='';
+  filt.forEach(h=>{const g=total(h)>0&&total(h)>=med;h.decoys.forEach(d=>{dots+=`<circle cx="${(BLIND0.x+d.x-h.blind.x).toFixed(0)}" cy="${(BLIND0.y+d.y-h.blind.y).toFixed(0)}" r="3.2" class="${g?'dg':'dr'}"/>`})});
+  const base={tideFt:5,windDir:0,windMph:0,blind:{...BLIND0},decoys:[]};
+  const meanDist=l=>{const a=l.flatMap(h=>{const n=h.decoys.length;if(!n)return[];const cx=h.decoys.reduce((s,d)=>s+d.x,0)/n,cy=h.decoys.reduce((s,d)=>s+d.y,0)/n;return[Math.hypot(cx-h.blind.x,cy-h.blind.y)/3]});return a.length?a.reduce((x,y)=>x+y,0)/a.length:0};
+  const line=(good.length&&rest.length)?`On your productive hunts the spread centre sat about ${meanDist(good).toFixed(0)} yd from the canoe. On slow ones it was about ${meanDist(rest).toFixed(0)} yd.`:'Log a few more hunts and the pattern will show here.';
+  const withH=hunts.filter(h=>h.tempHist&&h.tempHist.every(p=>p&&p[1]!=null));
+  const lowsOf=h=>h.tempHist.map(p=>p[1]);
+  const trendCat=h=>{const l=lowsOf(h),d=l[2]-l[0];return d<=-5?'Cooling':d>=5?'Warming':'Steady'};
+  const bandCat=h=>{const m=Math.min(...lowsOf(h));return m<30?'Under 30':m<40?'30s':'40s+'};
+  const rowsBy=(labels,fn)=>labels.map(s=>{const l=withH.filter(h=>fn(h)===s);return {label:s,avg:avg(l),n:l.length}}).filter(r=>r.n);
+  const lowsCard=withH.length?`<section class="card"><h2 class="tag">Overnight lows</h2><p class="note" style="margin:2px 0 0">Average birds per hunt, using the three days before each hunt</p>
+<p class="sub">How the lows moved</p>${bars(rowsBy(['Cooling','Steady','Warming'],trendCat))}
+<p class="sub">Coldest low, °F</p>${bars(rowsBy(['Under 30','30s','40s+'],bandCat))}</section>`:'';
+  const sunBars=['In face','Side','At back','Dark'].map(c=>{const l=hunts.filter(h=>sunCat(h)===c);return {label:c,avg:avg(l),n:l.length}}).filter(r=>r.n);
+  const fbs=hunts.map(fbMin).filter(x=>x!=null);
+  const fbLine=fbs.length?`On average the first bird came in ${Math.round(fbs.reduce((a,b)=>a+b,0)/fbs.length)} min after legal opening (${fbs.length} hunts).`:'';
+  const sunCard=`<section class="card"><h2 class="tag">Sun</h2><p class="note" style="margin:2px 0 0">Average birds per hunt by where the sun sat relative to the way you faced at start time. Dark means the sun was not up yet.</p>${bars(sunBars)}${fbLine?`<p class="insight">${fbLine}</p>`:''}</section>`;
+  return `<section class="card"><h2 class="tag">By tide stage</h2><p class="note" style="margin:2px 0 0">Average birds per hunt</p>${bars(byTide)}</section>
+${lowsCard}
+${sunCard}
+<section class="card"><h2 class="tag">Filter</h2><div class="chips">${['All',...STAGES].map(s=>`<button type="button" class="chip ${s===tideFilter?'on':''}" data-act="tfilter" data-v="${s}" aria-pressed="${s===tideFilter}">${s}</button>`).join('')}</div>
+<p class="note">Wind and spread results below use ${tideFilter==='All'?'all':esc(tideFilter)+' tide'} hunts (${filt.length}).</p></section>
+<section class="card"><h2 class="tag">By wind</h2><p class="note" style="margin:2px 0 0">Average birds per hunt, wind from</p>${bars(byWind)||'<p>No hunts at this tide yet.</p>'}</section>
+<section class="card"><h2 class="tag">Spread overlay</h2>
+<p class="note" style="margin:2px 0 0">Every spread lined up on the canoe.</p>
+<div style="margin-top:10px">${mapSVG(base,{nowind:true,extra:dots})}</div>
+<div class="legend"><span><span class="swatch" style="background:var(--good)"></span>Productive hunts</span><span><span class="swatch" style="background:#b8501d"></span>Slow hunts</span></div>
+<p class="insight">${line}</p></section>
+${settingsCard()}`;
+}
+function detailHTML(h){
+  const types={};h.decoys.forEach(d=>types[d.t]=(types[d.t]||0)+1);
+  const birds=Object.entries(h.birds||{}).filter(([,n])=>n>0).map(([s,n])=>`${s} ${n}`).join(' · ')||'None';
+  return `<div class="wrap">
+<button class="btn ghost" data-act="close" style="margin-top:4px">← Back</button>
+<section class="card"><h2 class="tag">${esc(fmtDate(h.date))}</h2><h3>${esc(h.spot)} ${h.sample?'<span class="sample">SAMPLE</span>':''}</h3>
+${satWrap(h,{})}
+<p class="stats" id="dstats"></p></section>
+<section class="card"><h2 class="tag">Conditions</h2><dl class="kv">
+<dt>Tide</dt><dd>${h.tideStage}, ${h.tideFt.toFixed(1)} ft</dd><dt>Wind</dt><dd>From ${dirName(h.windDir)}, ${h.windMph} mph</dd>
+<dt>Temp</dt><dd>${h.tempF}°F</dd><dt>Past 3 days</dt><dd>${histText(h)}</dd><dt>Pressure</dt><dd>${Number(h.pressure).toFixed(2)} inHg</dd><dt>Sky</dt><dd>${h.sky}</dd>${h.quality!=null?`<dt>Quality</dt><dd>${h.quality} of 5</dd>`:''}${sunDetailRows(h)}</dl></section>
+<section class="card"><h2 class="tag">Results</h2><p style="margin:2px 0 0"><b style="font-family:var(--font-d);font-weight:400;font-size:28px">${total(h)}</b> birds</p><p class="stats">${esc(birds)}</p>
+<p class="stats">Spread: ${Object.entries(types).map(([t,n])=>`${t} ${n}`).join(' · ')||'none'}</p></section>
+<section class="card"><h2 class="tag">Notes</h2><p style="margin:2px 0 0">${h.notes?esc(h.notes):'No notes.'}</p></section>
+<button class="btn ghost full" data-act="del" data-id="${h.id}" style="margin-bottom:8px">Delete hunt</button></div>`;
+}
+
+
+/* ---------- hosted helpers ---------- */
+function stationLine(){const h=LIVE.home;if(!h)return 'No area set.';const st=h.station;return st?`${esc(st.name)}, ${esc(st.state)} (station ${esc(st.id)}), about ${st.km} km from your area`:'No tide station found near this area.'}
+function fillNote(){const h=LIVE.home;return h&&h.station?`Tide from NOAA ${h.station.name} (${h.station.id}). Wind, temperature, pressure and the 3-day history from Open-Meteo for your area. Works for today, the next week and about the last two weeks.`:'Set your area under Spots first.'}
+function stCls(x){return x==='ok'?'loaded':x==='cached'?'loaded from the last good copy':x==='loading'?'loading':'not loaded'}
+function liveNote(fc){
+  const bad=[];if(!fc.liveTide)bad.push('tide');if(!fc.liveWx)bad.push('wind and temperature');
+  if(bad.length)return `<p class="warnbox">Live ${bad.join(' and ')} not available for this day (${LIVE.status.tide==='loading'||LIVE.status.wx==='loading'?'still loading':'check your connection or tap Refresh in Insights'}). Those parts are sample values, so do not trust the scores yet.</p>`;
+  return `<p class="note">Live forecast. Tide: NOAA ${esc((LIVE.home.station||{}).name||'')}. Wind and temperature: Open-Meteo.${fc.lowsSample?' Some of the past lows are sample values.':''}</p>`;
+}
+function rulesNote(){
+  if(isME())return '<p class="note">Maine hours: half an hour before sunrise to sunset, from the state table for Bangor. Sunday hunting is illegal in Maine.</p>';
+  return '<p class="note">Hours shown are the federal default for migratory birds: half an hour before sunrise to sunset at your location. Your state can be stricter, and Sunday and zone rules vary, so check your state waterfowl regulations before you go.</p>';
+}
+function areaCard(){
+  const has=!!LIVE.home;
+  return `<section class="card"><h2 class="tag">${has?'Change your area':'Where do you hunt?'}</h2>
+<p style="margin:2px 0 8px">Drag the map until the crosshair is on your marsh or river, then tap Use this area. The app picks the nearest NOAA tide station and pulls the weather forecast for it.</p>
+<div class="row" style="display:flex;gap:8px"><input id="areaq" type="text" placeholder="Find a town, like Cape May" autocomplete="off" style="flex:1"><button class="btn small ghost" data-act="areafind">Find</button></div>
+<div class="pickwrap"><div id="pickmap" class="lmap tall"></div><div class="xhair"></div></div>
+<div class="two"><button class="btn small ghost" data-act="areagps">Use my location</button><button class="btn" data-act="areaset">Use this area</button></div>
+${has?'<button class="btn ghost full" data-act="areacancel" style="margin-top:8px">Cancel</button>':''}
+<p class="satcred">Only this point, rounded to about a kilometer, is sent to NOAA and Open-Meteo. Imagery: USGS National Map.</p></section>`;
+}
+function settingsCard(){
+  const st=LIVE.status,when=st.at?new Date(st.at).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):'never';
+  return `<section class="card"><h2 class="tag">Your data</h2>
+<p class="note" style="margin:2px 0 8px">Everything you log stays on this phone. Export a backup now and then, and before you clear your browser data. A backup also moves your log to a new phone.</p>
+<div class="two"><button class="btn small ghost" data-act="export">Export backup</button><button class="btn small ghost" data-act="import">Import backup</button></div>
+<input type="file" id="impfile" accept="application/json,.json" hidden>
+<h2 class="tag" style="margin-top:18px">Area and live data</h2>
+<p class="stat">${stationLine()}</p>
+<p class="stat">Tide ${stCls(st.tide)}. Weather ${stCls(st.wx)}. Last refresh: ${when}.${st.tideErr?' Tide: '+esc(st.tideErr)+'.':''}${st.wxErr?' Weather: '+esc(st.wxErr)+'.':''}</p>
+<div class="two"><button class="btn small ghost" data-act="refresh">Refresh data</button><button class="btn small ghost" data-act="changearea">Change area</button></div></section>`;
+}
+function exportAll(){
+  const data={app:'tidewater-duck-log',v:1,at:new Date().toISOString(),hunts,spots,bag,home:LIVE.home};
+  const b=new Blob([JSON.stringify(data)],{type:'application/json'}),a=document.createElement('a');
+  a.href=URL.createObjectURL(b);a.download='duck-log-backup-'+nyStr(Date.now()).slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast('Backup saved to your downloads');
+}
+function importAll(text){
+  let d;try{d=JSON.parse(text)}catch(e){toast('That file is not a backup');return}
+  if(!d||d.app!=='tidewater-duck-log'||!Array.isArray(d.hunts)||!Array.isArray(d.spots)){toast('That file is not a Duck Log backup');return}
+  if(!confirm('Replace everything on this phone with the backup ('+d.hunts.length+' hunts, '+d.spots.length+' spots)?'))return;
+  hunts=d.hunts;saveHunts();spots=d.spots;saveSpots();if(d.bag){bag={...BAG0,...d.bag};saveBag()}
+  if(d.home){LIVE.setHome(d.home);applyHome(true);LIVE.refresh()}
+  draft=null;render();toast('Backup restored');
+}
+function applyHome(quiet){
+  const h=LIVE.home;if(h){LAT=h.lat;LON=h.lon}_sc.clear();
+  if(h&&h.state&&h.state!=='ME'&&(hunts.some(x=>x.sample)||spots.some(x=>x.sample))){
+    hunts=hunts.filter(x=>!x.sample);saveHunts();spots=spots.filter(x=>!x.sample);saveSpots();draft=null;if(!quiet)toast('Sample hunts removed');
+  }
+}
+function afterRender(){
+  MAPS.killMaps();if(view!=='new')MAPS.killSat();
+  const $=id=>document.getElementById(id);
+  const sub=$('hsub');if(sub){const h=LIVE.home;sub.textContent=h&&h.station?`${h.station.name}, ${h.station.state} · tidal water`:'Tidal water'}
+  if(view!=='spots')return;
+  if(editingSpot){
+    const e=editingSpot,c=e.lat!=null?{lat:e.lat,lon:e.lon}:(LIVE.home||{lat:43.55,lon:-70.33}),m=MAPS.mountPick($('pickmap'),c.lat,c.lon,e.lat!=null?17:15);
+    if(m){const sync=()=>{const q=MAPS.center();e.lat=r5(q.lat);e.lon=r5(q.lon)};sync();m.on('moveend',sync)}
+    return;
+  }
+  if(!LIVE.home||changingArea){const c=LIVE.home||{lat:43.55,lon:-70.33};MAPS.mountPick($('pickmap'),c.lat,c.lon,LIVE.home?13:8);return}
+  const ov=$('ovmap');
+  if(ov){const fc=forecastDay(planDay);MAPS.mountOverview(ov,spots,sp=>scoreSpot(sp,fc).overall,id=>{editingSpot={...spots.find(x=>x.id===id)};confirmSpotDel=false;render()},LIVE.home)}
+}
+
+/* ---------- render + nav ---------- */
+function render(keep){
+  document.getElementById('hcount').textContent=hunts.length;
+  document.querySelectorAll('.nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.nav===view?'page':'false'));
+  const app=document.getElementById('app');
+  if(view==='journal')app.innerHTML=journalView();
+  else if(view==='insights')app.innerHTML=insightsView();
+  else if(view==='spots')app.innerHTML=spotsView();
+  else{if(!draft)draft=initDraft();app.innerHTML=draftView();syncDraft()}
+  if(!keep)document.getElementById('scroll').scrollTop=0;
+  afterRender();
+}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),2200)}
+function openDetail(id){
+  const h=hunts.find(x=>x.id===id);if(!h)return;confirmDel=null;
+  const el=document.getElementById('detail');el.innerHTML=detailHTML(h);el.classList.add('open');el.scrollTop=0;mountSatIn(el,h);
+  document.getElementById('dstats').innerHTML=spreadStats(h,el.querySelector('svg.map'));
+}
+function closeDetail(){document.getElementById('detail').classList.remove('open')}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+  const n=e.target.closest('[data-nav]');if(n){view=n.dataset.nav;editingSpot=null;closeDetail();render();return}
+  const a=e.target.closest('[data-act]');if(!a)return;
+  const act=a.dataset.act,v=a.dataset.v;
+  switch(act){
+    case 'open':openDetail(a.dataset.id);break;
+    case 'close':closeDetail();break;
+    case 'clearsamples':hunts=hunts.filter(h=>!h.sample);saveHunts();spots=spots.filter(x=>!x.sample||hunts.some(h=>h.spotId===x.id));saveSpots();render();toast('Sample hunts removed');break;
+    case 'tfilter':tideFilter=v;render();break;
+    case 'stage':draft.tideStage=STAGES[v];syncDraft();break;
+    case 'wdir':draft.windDir=DEG[v];syncDraft();break;
+    case 'sky':draft.sky=SKY[v];syncDraft();break;
+    case 'tool':draft.tool=v;syncTools();break;
+    case 'spot':{const sp=spots.find(x=>x.id===v);if(sp){draft.spotId=sp.id;draft.spot=sp.name;draft.heading=sp.heading==null?90:sp.heading;draft.facing=sp.facing||0;setRef(draft,sp);syncSpot();syncHead();redrawMap()}break}
+    case 'qual':draft.quality=+v;syncQual();break;
+    case 'planday':planDay=v;render(true);break;
+    case 'spedit':editingSpot=v==='new'?{id:'sp'+Date.now(),name:'',notes:'',status:'candidate',goodWinds:[],minTide:3,heading:90,facing:0,lat:null,lon:null}:{...spots.find(x=>x.id===v)};confirmSpotDel=false;view='spots';render();break;
+    case 'spstatus':editingSpot.status=v;render(true);break;
+    case 'spwind':{const g=editingSpot.goodWinds||(editingSpot.goodWinds=[]),i=g.indexOf(v);if(i>=0)g.splice(i,1);else g.push(v);render(true);break}
+    case 'sphead':editingSpot.heading=DEG[v];render(true);break;
+    case 'spface':editingSpot.facing=(+v)*90;render(true);break;
+    case 'spcancel':editingSpot=null;render();break;
+    case 'spsave':{
+      const nm=(editingSpot.name||'').trim();if(!nm){toast('Give the spot a name');break}
+      editingSpot.name=nm;const i=spots.findIndex(x=>x.id===editingSpot.id);if(i>=0)spots[i]=editingSpot;else spots.push(editingSpot);
+      saveSpots();editingSpot=null;render();toast('Spot saved');break}
+    case 'spdel':
+      if(confirmSpotDel){spots=spots.filter(x=>x.id!==editingSpot.id);saveSpots();editingSpot=null;confirmSpotDel=false;render();toast('Spot deleted')}
+      else{confirmSpotDel=true;a.textContent='Tap again to delete'}
+      break;
+    case 'hunthere':{
+      const sp=spots.find(x=>x.id===v),fc=forecastDay(planDay);if(!sp)break;
+      draft=initDraft();draft.spotId=sp.id;draft.spot=sp.name;draft.heading=sp.heading==null?90:sp.heading;draft.facing=sp.facing||0;
+      setRef(draft,sp);draft.date=nyStr(fc.start);draft.tideStage=fc.stage;draft.tideFt=Math.round(fc.h0*10)/10;draft.windDir=fc.wdir;draft.windMph=Math.min(35,fc.mph);draft.sky=fc.sky;draft.tempF=fc.temp;if(fc.press)draft.pressure=fc.press;
+      draft.tempHist=[-3,-2,-1].map((k,i)=>{const d=LIVE.dayTemps(dayAdd(planDay,k));return d?[d.hi,d.lo]:[null,fc.lows[i]]});
+      view='new';render();toast(fc.liveWx&&fc.liveTide?'Filled from the live forecast':'Live data missing, so some values are samples');break}
+    case 'head':draft.heading=DEG[v];syncHead();redrawMap();break;
+    case 'face':draft.facing=(+v)*90;syncHead();redrawMap();break;
+    case 'bagtoggle':bagOpen=!bagOpen;syncBag();break;
+    case 'bagplus':bag[v]=Math.min(99,bag[v]+1);saveBag();syncBag();updateStats();break;
+    case 'bagminus':bag[v]=Math.max(placed(v),bag[v]-1);saveBag();syncBag();updateStats();break;
+    case 'bp':draft.birds[v]=(draft.birds[v]||0)+1;syncBirds();break;
+    case 'bm':draft.birds[v]=Math.max(0,(draft.birds[v]||0)-1);syncBirds();break;
+    case 'undo':draft.decoys.pop();redrawMap();break;
+    case 'clearmap':draft.decoys=[];redrawMap();break;
+    case 'autofill':{
+      if(!LIVE.hasWx()&&!LIVE.hasTide()){toast('Live data has not loaded. Check your connection, or enter conditions by hand.');break}
+      const ms=nyToEpoch(draft.date),wx=LIVE.wxAt(ms),t=LIVE.tideAt(ms),got=[];
+      if(t!=null){draft.tideFt=Math.max(-1,Math.min(11,Math.round(t*10)/10));draft.tideStage=stageAt(ms);got.push('tide')}
+      if(wx){draft.windDir=DEG[Math.round(wx.wdir/45)%8];draft.windMph=Math.min(35,wx.wmph);draft.tempF=wx.temp;draft.pressure=wx.press;draft.sky=wx.sky;got.push('weather')}
+      const day=draft.date.slice(0,10),th=[3,2,1].map(k=>LIVE.dayTemps(dayAdd(day,-k)));
+      if(th.every(Boolean)){draft.tempHist=th.map(d=>[d.hi,d.lo]);got.push('3-day temps')}
+      if(!got.length){toast('No live data covers that date. Enter it by hand.');break}
+      syncDraft();toast('Filled '+got.join(', '));break}
+    case 'gpsdraft':MAPS.gps((la,lo)=>{draft.ref=MAPS.refFor(la,lo);draft.blind={...BLIND0};redrawMap();toast('Canoe set to your GPS position')},m=>toast(m));break;
+    case 'spgps':MAPS.gps((la,lo)=>{MAPS.goTo(la,lo,17)},m=>toast(m));break;
+    case 'areagps':MAPS.gps((la,lo)=>{MAPS.goTo(la,lo,13)},m=>toast(m));break;
+    case 'areafind':{const q=((document.getElementById('areaq')||{}).value||'').split(',')[0].trim();if(!q)break;
+      fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&name='+encodeURIComponent(q)).then(r=>r.json()).then(j=>{const g=j.results&&j.results[0];if(g){MAPS.goTo(g.latitude,g.longitude,13);toast(g.name+(g.admin1?', '+g.admin1:''))}else toast('No place found. Try just the town name.')}).catch(()=>toast('Search needs a connection.'));break}
+    case 'areaset':{
+      const c=MAPS.center();if(!c)break;a.disabled=true;toast('Finding the nearest tide station…');
+      LIVE.chooseArea(r5(c.lat),r5(c.lon)).then(()=>{changingArea=false;applyHome();render();toast('Area set')}).catch(()=>toast('Could not reach NOAA. Check your connection and try again.')).finally(()=>{a.disabled=false});break}
+    case 'areacancel':changingArea=false;render();break;
+    case 'changearea':changingArea=true;view='spots';render();break;
+    case 'refresh':toast('Refreshing…');LIVE.refresh().then(()=>toast(LIVE.status.tide==='ok'&&LIVE.status.wx==='ok'?'Up to date':'Some data could not load'));break;
+    case 'export':exportAll();break;
+    case 'import':document.getElementById('impfile').click();break;
+    case 'save':{
+      draft.id='h'+Date.now();delete draft.tool;if(draft.ref){const q=MAPS.svgToLatLon(draft.ref,draft.blind.x,draft.blind.y);draft.canoe={lat:r5(q.lat),lon:r5(q.lon)}}
+      hunts.push(draft);saveHunts();draft=null;view='journal';render();toast('Hunt saved');break}
+    case 'del':
+      if(confirmDel===a.dataset.id){hunts=hunts.filter(h=>h.id!==confirmDel);saveHunts();confirmDel=null;closeDetail();render();toast('Hunt deleted')}
+      else{confirmDel=a.dataset.id;a.textContent='Tap again to delete'}
+      break;
+  }
+});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-act=open]')){e.preventDefault();openDetail(e.target.dataset.id)}});
+document.addEventListener('input',e=>{
+  const sid=e.target.id;
+  if(editingSpot&&(sid==='sp-name'||sid==='sp-notes'||sid==='sp-min')){
+    if(sid==='sp-name')editingSpot.name=e.target.value;
+    else if(sid==='sp-notes')editingSpot.notes=e.target.value;
+    else{editingSpot.minTide=parseFloat(e.target.value);document.getElementById('o-min').textContent=editingSpot.minTide+' ft'}
+    return;
+  }
+  if(!draft)return;const id=e.target.id,v=e.target.value;
+  const hm=/^h-(lo|hi)(\d)$/.exec(id);
+  if(hm){const i=+hm[2];draft.tempHist[i][hm[1]==='lo'?1:0]=v===''?null:parseInt(v,10);document.getElementById('trend').textContent=trendText(draft);return}
+  if(id==='f-date'){if(v){draft.date=v;redrawMap()}}
+  else if(id==='f-first'){draft.firstBird=v||null;syncSun()}
+  else if(id==='f-spot')draft.spot=v;
+  else if(id==='f-tide'){draft.tideFt=parseFloat(v);document.getElementById('o-tide').textContent=draft.tideFt.toFixed(1)+' ft';redrawMap()}
+  else if(id==='f-mph'){draft.windMph=parseInt(v,10);document.getElementById('o-mph').textContent=draft.windMph+' mph';redrawMap()}
+  else if(id==='f-temp')draft.tempF=parseInt(v,10)||0;
+  else if(id==='f-press')draft.pressure=parseFloat(v)||30;
+  else if(id==='f-notes')draft.notes=v;
+});
+
+/* map painting */
+let painting=false,lastP=null;
+function mpt(s,e){const r=s.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*360,y:(e.clientY-r.top)/r.height*440}}
+function mapAct(s,e){
+  const p=mpt(s,e),tool=draft.tool;
+  if(tool==='Canoe'){
+    draft.blind={x:Math.round(clamp(p.x,20,340)),y:Math.round(clamp(p.y,20,420))};
+    s.querySelector('.blind').setAttribute('transform',`translate(${draft.blind.x} ${draft.blind.y})`);
+    const rg=s.querySelector('.rings');if(rg)rg.setAttribute('transform',`translate(${draft.blind.x} ${draft.blind.y})`);
+    const fx=s.querySelector('.fx');if(fx)fx.innerHTML=fxMarkup(draft);
+    updateStats();return;
+  }
+  if(tool==='Erase'){
+    let bi=-1,bd=14;draft.decoys.forEach((d,i)=>{const dd=Math.hypot(d.x-p.x,d.y-p.y);if(dd<bd){bd=dd;bi=i}});
+    if(bi>=0){draft.decoys.splice(bi,1);s.querySelector('.decoys').innerHTML=draft.decoys.map((d,i)=>decoyMarkup(d,i,draft.windDir)).join('');updateStats()}
+    return;
+  }
+  if(lastP&&Math.hypot(p.x-lastP.x,p.y-lastP.y)<10)return;
+  lastP=p;
+  if(draft.decoys.some(d=>Math.hypot(d.x-p.x,d.y-p.y)<6))return;
+  if(BAG_TYPES.includes(tool)&&placed(tool)>=bag[tool]){
+    const now=Date.now();
+    if(now-(mapAct.warned||0)>1800){mapAct.warned=now;toast(`All ${bag[tool]} ${tool} decoys are out. Erase one or raise the count in My decoy bag.`)}
+    return;
+  }
+  const d={x:Math.round(p.x),y:Math.round(p.y),t:tool};draft.decoys.push(d);
+  s.querySelector('.decoys').insertAdjacentHTML('beforeend',decoyMarkup(d,draft.decoys.length-1,draft.windDir));
+  updateStats();
+}
+document.addEventListener('pointerdown',e=>{
+  const s=e.target.closest('#editMap');if(!s||!draft)return;
+  e.preventDefault();try{s.setPointerCapture(e.pointerId)}catch(_){}
+  painting=true;lastP=null;mapAct(s,e);
+});
+document.addEventListener('pointermove',e=>{
+  if(!painting||!draft)return;const s=document.getElementById('editMap');if(s)mapAct(s,e);
+});
+['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,()=>{painting=false}));
+
+document.addEventListener('change',e=>{
+  if(e.target.id==='impfile'&&e.target.files[0]){const f=e.target.files[0],r=new FileReader();r.onload=()=>importAll(String(r.result));r.readAsText(f);e.target.value=''}
+});
+
+/* ---------- start ---------- */
+makeCamo();
+applyHome(true);
+if(!LIVE.home)view='spots';
+LIVE.onUpdate=()=>{if(view==='spots'&&!editingSpot&&!changingArea)render(true);else if(view==='insights')render(true)};
+render();
+if(LIVE.home)LIVE.refresh();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&LIVE.home&&Date.now()-(LIVE.status.at||0)>30*60000)LIVE.refresh()});
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
+</body>
+</html>
