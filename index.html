@@ -221,6 +221,35 @@ input[type=range]{width:100%;accent-color:var(--rust);height:36px;margin:0}
 .td{fill:var(--rust);stroke:var(--ink);stroke-width:1.5}
 @media (prefers-reduced-motion:no-preference){.btn,.chip{transition:background .12s}}
 
+/* today: area + forecast landing */
+.where{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 12px;padding-bottom:10px;border-bottom:1.5px dotted var(--ink2)}
+.where small{display:block;font-family:var(--font-m);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink2)}
+.where h3{margin:0;font-size:24px}
+.fcard .big{font-size:64px;min-width:84px}
+.fcard .srow{margin:14px 0 6px}
+.fcard .sc{margin:6px 0 0}
+.why .kv dd{font-family:var(--font-b);font-size:16px}
+.go{display:flex;flex-direction:column;gap:12px;margin:22px 0 0}
+.go .btn{width:100%;text-align:left;padding:12px 16px;display:flex;flex-direction:column;gap:2px}
+.go .btn b{font-family:var(--font-d);font-weight:400;font-size:20px;letter-spacing:.01em}
+.go .btn span{font-family:var(--font-b);font-size:15px;opacity:.9}
+.srank{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1.5px dotted var(--ink2);cursor:pointer;background:none;border-left:0;border-right:0;border-top:0;width:100%;text-align:left}
+.srank:last-of-type{border-bottom:0}
+.srank .sv{font-family:var(--font-d);font-size:26px;line-height:1;text-align:center}
+.srank .sn{font-size:18px;font-weight:600}
+.srank .sd{display:block;font-size:14px;color:var(--ink2);font-weight:400}
+.srank .ar{font-family:var(--font-m);color:var(--ink2)}
+.or{display:flex;align-items:center;gap:10px;font-family:var(--font-m);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink2);margin:16px 0 4px}
+.or:before,.or:after{content:"";flex:1;border-top:1.5px dotted var(--ink2)}
+.banner{background:var(--dark);color:var(--paper);border:3px solid var(--ink);border-radius:5px;padding:12px 14px;margin:22px 0 0;font-size:16px;box-shadow:0 4px 0 rgba(0,0,0,.4)}
+.banner b{font-family:var(--font-d);font-weight:400;font-size:18px;display:block;margin-bottom:2px}
+@media (prefers-reduced-motion:no-preference){
+  .fcard .big{animation:flash .55s cubic-bezier(.2,1.4,.4,1) both}
+  .fcard .track i{animation:grow .7s .15s ease-out both}
+  @keyframes flash{from{transform:scale(.4) rotate(-8deg);opacity:0}}
+  @keyframes grow{from{width:0}}
+}
+
 /* ---- hosted additions ---- */
 .satwrap{position:relative;background:#3a4a40;line-height:0}
 .satwrap #satmap{position:absolute;inset:0;pointer-events:none;z-index:0}
@@ -259,9 +288,9 @@ input[type=range]{width:100%;accent-color:var(--rust);height:36px;margin:0}
 <div id="detail" role="dialog" aria-modal="true" aria-label="Hunt detail"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <nav class="nav" aria-label="Sections">
-  <button data-nav="journal">Journal</button>
-  <button data-nav="new">New hunt</button>
+  <button data-nav="today">Today</button>
   <button data-nav="spots">Spots</button>
+  <button data-nav="journal">Journal</button>
   <button data-nav="insights">Insights</button>
 </nav>
 
@@ -401,8 +430,8 @@ let memSpots=null;
 function loadSpots(){try{const t=localStorage.getItem('tdl.spots.v1');if(t)return JSON.parse(t)}catch(e){}return memSpots||SPOTS0.map(x=>({...x}))}
 function saveSpots(){memSpots=spots;try{localStorage.setItem('tdl.spots.v1',JSON.stringify(spots))}catch(e){}}
 let spots=loadSpots();
-let planDay=nyStr(Date.now()).slice(0,10),editingSpot=null,confirmSpotDel=false,changingArea=false;
-let view='journal',draft=null,tideFilter='All',confirmDel=null;
+let planDay=nyStr(Date.now()).slice(0,10),fcDay=null,mapPick=false,editingSpot=null,confirmSpotDel=false,changingArea=false;
+let view='today',draft=null,tideFilter='All',confirmDel=null;
 
 function setRef(d,sp){if(sp&&sp.lat!=null&&sp.lon!=null){d.ref=MAPS.refFor(sp.lat,sp.lon);d.blind={...BLIND0}}else d.ref=null}
 function initDraft(){
@@ -504,14 +533,17 @@ function huntCard(h){
 function journalView(){
   const list=[...hunts].sort((a,b)=>b.date.localeCompare(a.date));
   const hasSample=hunts.some(h=>h.sample);
-  return `${list.map(huntCard).join('')}
+  return `<button class="btn rust full" data-act="loghunt" style="margin-top:22px">Log a hunt</button>
+${list.length?'':'<section class="card"><h2 class="tag">No hunts yet</h2><p style="margin:2px 0 0">Hunts you record show up here.</p></section>'}
+${list.map(huntCard).join('')}
 <section class="card"><h2 class="tag">Test build</h2>
 <p style="margin:4px 0 0">${hasSample?'The sample hunts are made up so you can see the journal and insights working. ':''}Tide and weather are live. Your data stays on this phone, so use Insights, Your data, to export a backup now and then.</p>
 ${hasSample?'<button class="btn ghost full" data-act="clearsamples">Remove sample hunts</button>':''}</section>`;
 }
 function draftView(){
   const d=draft;
-  return `<section class="card"><h2 class="tag">Conditions</h2>
+  return `${d.fromToday?`<div class="banner"><b>Logging today's setup</b>Conditions are filled from the live forecast for right now. Pick your spot below, or tap Set canoe position from GPS if you are sitting at the blind.</div>`:''}
+<section class="card"><h2 class="tag">Conditions</h2>
 <div class="row"><label for="f-date">Date and time</label><input id="f-date" type="datetime-local" value="${d.date}"></div>
 <div class="row"><span class="lab">Spot</span><div class="chips" id="g-spot"></div></div>
 <button class="btn ghost full" data-act="autofill">Fill from live data</button>
@@ -678,18 +710,40 @@ function scoreSpot(spot,fc){
   const mxs=Math.max(0.0001,...Object.values(bySun).filter(v=>v!=null));
   const sun=bySun[sc.c]!=null?Math.round(bySun[sc.c]/mxs*100):50;
   const sd=sc.sp.alt>0?`Sun ${sc.sp.alt<1?'just up':Math.round(sc.sp.alt)+'° up'}, ${sc.c==='Side'?'off to the side':sc.c==='In face'?'in your face':'at your back'}`:'Sun not up at start';
-  const pool=sh.length>=2?sh:hunts;let sw=0,sg=0;
-  pool.forEach(h=>{
-    const lh=h.tempHist&&h.tempHist.every(p=>p&&p[1]!=null)?h.tempHist.map(p=>p[1]):null;
-    const dd=[angd(fc.wdir,h.windDir)/90,(fc.mph-h.windMph)/12,(fc.h0-h.tideFt)/3,lh?((fc.lows[2]-fc.lows[0])-(lh[2]-lh[0]))/8:0];
-    const w=Math.exp(-dd.reduce((a,b)=>a+b*b,0)/2);sw+=w;sg+=w*goodness(h);
-  });
-  const match=pool.length?Math.round(((sg/Math.max(sw,1e-9))*100*sw+25)/(sw+.5)):50;
+  const pool=sh.length>=2?sh:hunts,match=matchOf(pool,fc);
   const md=pool.length?`Compared with ${pool.length} logged hunt${pool.length>1?'s':''}${sh.length>=2?' here':' across all spots'}`:'No hunts logged yet';
   let overall=Math.round(wind*.3+tide*.25+cold*.15+sun*.1+match*.2);
   if(shallow)overall=Math.min(overall,15);
   if(fc.sunday){overall=0;flags.unshift('Sunday hunting is illegal in Maine.')}
   return {overall,flags,n:sh.length,good:good.length,comps:[{label:'Wind',score:wind,detail:wd},{label:'Tide',score:tide,detail:td},{label:'Cold snap',score:cold,detail:cd},{label:'Sun',score:sun,detail:sd},{label:'Match',score:match,detail:md}]};
+}
+/* how close the day looks to past hunts, weighted toward the good ones */
+function matchOf(pool,fc){
+  let sw=0,sg=0;
+  pool.forEach(h=>{
+    const lh=h.tempHist&&h.tempHist.every(p=>p&&p[1]!=null)?h.tempHist.map(p=>p[1]):null;
+    const dd=[angd(fc.wdir,h.windDir)/90,(fc.mph-h.windMph)/12,(fc.h0-h.tideFt)/3,lh?((fc.lows[2]-fc.lows[0])-(lh[2]-lh[0]))/8:0];
+    const w=Math.exp(-dd.reduce((a,b)=>a+b*b,0)/2);sw+=w;sg+=w*goodness(h);
+  });
+  return pool.length?Math.round(((sg/Math.max(sw,1e-9))*100*sw+25)/(sw+.5)):50;
+}
+/* area-wide score for the day: same weights as a spot, but no spot notes or canoe heading to lean on */
+function areaScore(fc){
+  const good=hunts.filter(isGood),flags=[],m=fc.mph;
+  const ws=m<4?20:m<8?60:m<=18?100:m<=24?55:20;
+  let wind=ws,wd=`From ${dirName(fc.wdir)}, ${m} mph. `+(m<4?'Near calm, so birds have little reason to move':m<8?'Light. Decoys will sit still':m<=18?'A good working wind':m<=24?'Stiff. Pick a sheltered spot':'Rough water for a canoe');
+  if(good.length>=3){const k=good.filter(h=>angd(h.windDir,fc.wdir)<=45).length;wind=Math.round(ws*.6+k/good.length*40);wd+=`. ${k} of your ${good.length} good hunts had a wind near ${dirName(fc.wdir)}`}
+  if(m>=22)flags.push('Strong wind for a canoe. Think hard about going out.');
+  const def={Flood:90,Ebb:75,High:60,Low:35};let tide=def[fc.stage],td=`${fc.stage} at start, ${fc.h0.toFixed(1)} ft`;
+  if(good.length>=3){const k=good.filter(h=>h.tideStage===fc.stage).length;tide=Math.round(tide*.4+k/good.length*60);td+=`. ${k} of your ${good.length} good hunts were on ${fc.stage.toLowerCase()}`}
+  else td+=fc.stage==='Flood'?'. Rising water moves birds':fc.stage==='Low'?'. Low water leaves the flats bare':'';
+  const cc=catOfLows(fc.lows),cold={Cooling:100,Steady:60,Warming:30}[cc];
+  const cd=`Lows ${fc.lows.join(' → ')}°F, ${cc.toLowerCase()}`+(cc==='Cooling'?'. A cold snap pushes new birds down':'');
+  const sky={Overcast:100,Snow:85,Rain:75,Fog:50,Clear:55}[fc.sky]||55,kd=fc.sky==='Overcast'?'Overcast. Birds fly lower and longer':fc.sky==='Clear'?'Clear. Bluebird skies, birds tend to sit':fc.sky;
+  const match=matchOf(hunts,fc),md=hunts.length?`Compared with your ${hunts.length} logged hunt${hunts.length>1?'s':''}`:'No hunts logged yet';
+  let overall=Math.round(wind*.3+tide*.25+cold*.15+sky*.1+match*.2);
+  if(fc.sunday){overall=0;flags.unshift('Sunday hunting is illegal in Maine.')}
+  return {overall,flags,comps:[{label:'Wind',score:wind,detail:wd},{label:'Tide',score:tide,detail:td},{label:'Cold snap',score:cold,detail:cd},{label:'Sky',score:sky,detail:kd},{label:'Match',score:match,detail:md}]};
 }
 const scoreCol=v=>v>=70?'var(--good)':v>=40?'#c98f1a':'var(--rust)';
 const scoreWord=v=>v>=70?'Strong':v>=50?'Fair':'Weak';
@@ -723,9 +777,63 @@ function spotForm(){
 <div class="two" style="margin-top:14px"><button class="btn rust" data-act="spsave">Save spot</button><button class="btn ghost" data-act="spcancel">Cancel</button></div>
 ${isNew?'':'<button class="btn ghost full" data-act="spdel">Delete spot</button>'}</section>`;
 }
+/* ---------- today: the landing screen ---------- */
+const AREA_PRESETS=[{name:'Scarborough, ME',lat:43.545,lon:-70.333},{name:'Westport, MA',lat:41.52,lon:-71.07},{name:'Cape May, NJ',lat:38.935,lon:-74.906}];
+function recentAreas(){try{return JSON.parse(localStorage.getItem('tdl.areas.v1'))||[]}catch(e){return []}}
+function rememberArea(a){const l=[a,...recentAreas().filter(x=>x.name!==a.name)].slice(0,5);try{localStorage.setItem('tdl.areas.v1',JSON.stringify(l))}catch(e){}}
+const tcase=t=>String(t||'').toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
+function areaName(){const h=LIVE.home;if(!h)return '';if(h.name)return h.name;const st=h.station;return st?tcase(st.name)+(st.state?', '+st.state:''):'Your area'}
+function kmTo(a,b){const R=Math.PI/180,x=(b.lat-a.lat)*R,y=(b.lon-a.lon)*R*Math.cos((a.lat+b.lat)/2*R);return Math.hypot(x,y)*6371}
+function areaSpots(){const h=LIVE.home;return spots.filter(s=>s.lat==null||!h||kmTo(h,s)<=40)}
+/* the next hunting morning: today until legal closing, then tomorrow */
+function nextDay(){const today=nyStr(Date.now()).slice(0,10);return Date.now()<legalHours(today).close?today:dayAdd(today,1)}
+function dayWord(d){const t=nyStr(Date.now()).slice(0,10);return d===t?'Today':d===dayAdd(t,1)?'Tomorrow':new Date(nyToEpoch(d+'T12:00')).toLocaleDateString('en-US',{weekday:'long',timeZone:TZ})}
+function todayView(){
+  if(!LIVE.home||changingArea)return areaPicker();
+  const first=nextDay(),days=[0,1,2].map(k=>dayAdd(first,k));if(!days.includes(fcDay))fcDay=first;
+  const fc=forecastDay(fcDay),r=areaScore(fc),dlong=new Date(nyToEpoch(fcDay+'T12:00')).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:TZ});
+  const near=areaSpots().map(sp=>({sp,r:scoreSpot(sp,fc)})).sort((a,b)=>b.r.overall-a.r.overall).slice(0,4);
+  return `<section class="card fcard"><h2 class="tag">Hunt forecast</h2>
+<div class="where"><div><small>Hunting near</small><h3>${esc(areaName())}</h3></div><button type="button" class="chip" data-act="changearea">Change</button></div>
+<div class="chips">${days.map(d=>`<button type="button" class="chip ${d===fcDay?'on':''}" data-act="fcday" data-v="${d}" aria-pressed="${d===fcDay}">${dayWord(d)}</button>`).join('')}</div>
+<div class="srow"><div class="big" style="color:${scoreCol(r.overall)}">${r.overall}</div><div><div class="stamp">${scoreWord(r.overall)} morning · ${esc(dlong)}</div><p class="note" style="margin:2px 0 0">Legal ${fmtT(fc.lh.open)} to ${fmtT(fc.lh.close)}. Scored for a ${fmtT(fc.start)} start.</p></div></div>
+${r.comps.map(c=>`<div class="sc"><span>${c.label}</span><span class="track"><i style="width:${c.score}%;background-color:${scoreCol(c.score)}"></i></span><span class="scv">${c.score}</span></div>`).join('')}
+${r.flags.map(f=>`<p class="warn" style="margin:8px 0 0">${esc(f)}</p>`).join('')}
+${fc.liveWx&&fc.liveTide?'':liveNote(fc)}</section>
+<div class="go">
+<button class="btn" data-act="goplan"><b>Plan a spot</b><span>Score your spots for ${dayWord(fcDay).toLowerCase()} and pick where to set up</span></button>
+<button class="btn rust" data-act="recordtoday"><b>Record where I set up</b><span>Log today's hunt with the live conditions filled in</span></button>
+</div>
+${near.length?`<section class="card"><h2 class="tag">Your spots here</h2>${near.map(x=>`<button type="button" class="srank" data-act="goplan"><span class="sv" style="color:${scoreCol(x.r.overall)}">${x.r.overall}</span><span class="sn">${esc(x.sp.name)}<span class="sd">${scoreWord(x.r.overall)}${x.r.flags.length?' · watch the water':''} · ${x.r.n?`${x.r.n} hunt${x.r.n>1?'s':''} logged`:'not hunted yet'}</span></span><span class="ar">›</span></button>`).join('')}</section>`:''}
+<section class="card why"><h2 class="tag">Why ${r.overall}</h2>
+<dl class="kv"><dt>Wind</dt><dd>${esc(r.comps[0].detail)}</dd><dt>Tide</dt><dd>${esc(r.comps[1].detail)}</dd><dt>Cold</dt><dd>${esc(r.comps[2].detail)}</dd><dt>Sky</dt><dd>${esc(r.comps[3].detail)}</dd><dt>Match</dt><dd>${esc(r.comps[4].detail)}</dd></dl>
+${tideSVG(fc)}
+<p class="note">The dot is the assumed start, ${START_MIN} minutes after legal opening. The shaded band is the first three hours.</p>
+${fc.liveWx&&fc.liveTide?liveNote(fc):''}${rulesNote()}</section>`;
+}
+function areaPicker(){
+  const has=!!LIVE.home,rec=recentAreas(),pre=AREA_PRESETS.filter(p=>!rec.some(x=>x.name===p.name)),all=[...rec,...pre];
+  return `<section class="card"><h2 class="tag">${has?'Change area':'Where are you hunting?'}</h2>
+<p style="margin:2px 0 10px">Pick the town nearest your marsh. You get the day's hunt forecast for it, and the app remembers it for next time.</p>
+<div class="chips">${all.map((a,i)=>`<button type="button" class="chip" data-act="areapick" data-v="${i}">${esc(a.name)}</button>`).join('')}</div>
+<div class="or">or</div>
+<div class="row" style="display:flex;flex-direction:row;gap:8px"><input id="areaq" type="text" placeholder="Town and state, like Chatham MA" autocomplete="off" enterkeyhint="search" style="flex:1"><button class="btn small" data-act="areafind">Go</button></div>
+<div class="two" style="margin-top:12px"><button class="btn small ghost" data-act="areagps">Use my location</button><button class="btn small ghost" data-act="areamap">${mapPick?'Hide map':'Pick on a map'}</button></div>
+${mapPick?`<div class="pickwrap" style="margin-top:8px"><div id="pickmap" class="lmap tall"></div><div class="xhair"></div></div><button class="btn full" data-act="areaset" style="margin-top:4px">Use this spot on the map</button>`:''}
+${has?'<button class="btn ghost full" data-act="areacancel">Cancel</button>':''}
+<p class="satcred">Only this point, rounded to about a kilometer, is sent to NOAA and Open-Meteo.${mapPick?' Imagery: Esri, Maxar, Earthstar Geographics.':''}</p></section>`;
+}
+function setArea(lat,lon,name,btn){
+  if(btn)btn.disabled=true;toast('Finding the nearest tide station…');
+  LIVE.chooseArea(r5(lat),r5(lon),name).then(()=>{
+    if(!name&&LIVE.home){LIVE.home.name=areaName();LIVE.setHome(LIVE.home)}
+    rememberArea({name:areaName(),lat:r5(lat),lon:r5(lon)});
+    changingArea=false;mapPick=false;fcDay=null;applyHome();view='today';render();toast('Area set to '+areaName());
+  }).catch(()=>toast('Could not reach NOAA. Check your connection and try again.')).finally(()=>{if(btn)btn.disabled=false});
+}
 function spotsView(){
   if(editingSpot)return spotForm();
-  if(!LIVE.home||changingArea)return areaCard();
+  if(!LIVE.home||changingArea)return areaPicker();
   const today=nyStr(Date.now()).slice(0,10),days=[0,1,2,3,4,5,6].map(k=>dayAdd(today,k));
   if(!days.includes(planDay))planDay=today;
   const fc=forecastDay(planDay),lab=d=>new Date(nyToEpoch(d+'T12:00')).toLocaleDateString('en-US',{weekday:'short',day:'numeric',timeZone:TZ});
@@ -833,7 +941,7 @@ ${satWrap(h,{})}
 
 /* ---------- hosted helpers ---------- */
 function stationLine(){const h=LIVE.home;if(!h)return 'No area set.';const st=h.station;return st?`${esc(st.name)}, ${esc(st.state)} (station ${esc(st.id)}), about ${st.km} km from your area`:'No tide station found near this area.'}
-function fillNote(){const h=LIVE.home;return h&&h.station?`Tide from NOAA ${h.station.name} (${h.station.id}). Wind, temperature, pressure and the 3-day history from Open-Meteo for your area. Works for today, the next week and about the last two weeks.`:'Set your area under Spots first.'}
+function fillNote(){const h=LIVE.home;return h&&h.station?`Tide from NOAA ${h.station.name} (${h.station.id}). Wind, temperature, pressure and the 3-day history from Open-Meteo for your area. Works for today, the next week and about the last two weeks.`:'Set your area on the Today tab first.'}
 function stCls(x){return x==='ok'?'loaded':x==='cached'?'loaded from the last good copy':x==='loading'?'loading':'not loaded'}
 function liveNote(fc){
   const bad=[];if(!fc.liveTide)bad.push('tide');if(!fc.liveWx)bad.push('wind and temperature');
@@ -843,16 +951,6 @@ function liveNote(fc){
 function rulesNote(){
   if(isME())return '<p class="note">Maine hours: half an hour before sunrise to sunset, from the state table for Bangor. Sunday hunting is illegal in Maine.</p>';
   return '<p class="note">Hours shown are the federal default for migratory birds: half an hour before sunrise to sunset at your location. Your state can be stricter, and Sunday and zone rules vary, so check your state waterfowl regulations before you go.</p>';
-}
-function areaCard(){
-  const has=!!LIVE.home;
-  return `<section class="card"><h2 class="tag">${has?'Change your area':'Where do you hunt?'}</h2>
-<p style="margin:2px 0 8px">Drag the map until the crosshair is on your marsh or river, then tap Use this area. The app picks the nearest NOAA tide station and pulls the weather forecast for it.</p>
-<div class="row" style="display:flex;gap:8px"><input id="areaq" type="text" placeholder="Find a town, like Cape May" autocomplete="off" style="flex:1"><button class="btn small ghost" data-act="areafind">Find</button></div>
-<div class="pickwrap"><div id="pickmap" class="lmap tall"></div><div class="xhair"></div></div>
-<div class="two"><button class="btn small ghost" data-act="areagps">Use my location</button><button class="btn" data-act="areaset">Use this area</button></div>
-${has?'<button class="btn ghost full" data-act="areacancel" style="margin-top:8px">Cancel</button>':''}
-<p class="satcred">Only this point, rounded to about a kilometer, is sent to NOAA and Open-Meteo. Imagery: Esri, Maxar, Earthstar Geographics.</p></section>`;
 }
 function settingsCard(){
   const st=LIVE.status,when=st.at?new Date(st.at).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):'never';
@@ -888,24 +986,36 @@ function applyHome(quiet){
 function afterRender(){
   MAPS.killMaps();if(view!=='new')MAPS.killSat();
   const $=id=>document.getElementById(id);
-  const sub=$('hsub');if(sub){const h=LIVE.home;sub.textContent=h&&h.station?`${h.station.name}, ${h.station.state} · tidal water`:'Tidal water'}
+  const sub=$('hsub');if(sub)sub.textContent=LIVE.home?areaName()+' · tidal water':'Tidal water';
+  if((view==='today'||view==='spots')&&!editingSpot&&(!LIVE.home||changingArea)){if(mapPick){const c=LIVE.home||{lat:43.55,lon:-70.33};MAPS.mountPick($('pickmap'),c.lat,c.lon,LIVE.home?13:8)}return}
   if(view!=='spots')return;
   if(editingSpot){
     const e=editingSpot,c=e.lat!=null?{lat:e.lat,lon:e.lon}:(LIVE.home||{lat:43.55,lon:-70.33}),m=MAPS.mountPick($('pickmap'),c.lat,c.lon,e.lat!=null?17:15);
     if(m){const sync=()=>{const q=MAPS.center();e.lat=r5(q.lat);e.lon=r5(q.lon)};sync();m.on('moveend',sync)}
     return;
   }
-  if(!LIVE.home||changingArea){const c=LIVE.home||{lat:43.55,lon:-70.33};MAPS.mountPick($('pickmap'),c.lat,c.lon,LIVE.home?13:8);return}
   const ov=$('ovmap');
   if(ov){const fc=forecastDay(planDay);MAPS.mountOverview(ov,spots,sp=>scoreSpot(sp,fc).overall,id=>{editingSpot={...spots.find(x=>x.id===id)};confirmSpotDel=false;render()},LIVE.home)}
+}
+
+/* fill a draft's conditions from live tide and weather at its date; returns what was filled */
+function fillLive(d){
+  const ms=nyToEpoch(d.date),wx=LIVE.wxAt(ms),t=LIVE.tideAt(ms),got=[];
+  if(t!=null){d.tideFt=Math.max(-1,Math.min(11,Math.round(t*10)/10));d.tideStage=stageAt(ms);got.push('tide')}
+  if(wx){d.windDir=DEG[Math.round(wx.wdir/45)%8];d.windMph=Math.min(35,wx.wmph);d.tempF=wx.temp;d.pressure=wx.press;d.sky=wx.sky;got.push('weather')}
+  const day=d.date.slice(0,10),th=[3,2,1].map(k=>LIVE.dayTemps(dayAdd(day,-k)));
+  if(th.every(Boolean)){d.tempHist=th.map(x=>[x.hi,x.lo]);got.push('3-day temps')}
+  return got;
 }
 
 /* ---------- render + nav ---------- */
 function render(keep){
   document.getElementById('hcount').textContent=hunts.length;
-  document.querySelectorAll('.nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.nav===view?'page':'false'));
+  const tab=view==='new'?'journal':view;
+  document.querySelectorAll('.nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.nav===tab?'page':'false'));
   const app=document.getElementById('app');
-  if(view==='journal')app.innerHTML=journalView();
+  if(view==='today')app.innerHTML=todayView();
+  else if(view==='journal')app.innerHTML=journalView();
   else if(view==='insights')app.innerHTML=insightsView();
   else if(view==='spots')app.innerHTML=spotsView();
   else{if(!draft)draft=initDraft();app.innerHTML=draftView();syncDraft()}
@@ -922,7 +1032,7 @@ function closeDetail(){document.getElementById('detail').classList.remove('open'
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
-  const n=e.target.closest('[data-nav]');if(n){view=n.dataset.nav;editingSpot=null;closeDetail();render();return}
+  const n=e.target.closest('[data-nav]');if(n){view=n.dataset.nav;editingSpot=null;if(LIVE.home){changingArea=false;mapPick=false}closeDetail();render();return}
   const a=e.target.closest('[data-act]');if(!a)return;
   const act=a.dataset.act,v=a.dataset.v;
   switch(act){
@@ -968,33 +1078,38 @@ document.addEventListener('click',e=>{
     case 'clearmap':draft.decoys=[];redrawMap();break;
     case 'autofill':{
       if(!LIVE.hasWx()&&!LIVE.hasTide()){toast('Live data has not loaded. Check your connection, or enter conditions by hand.');break}
-      const ms=nyToEpoch(draft.date),wx=LIVE.wxAt(ms),t=LIVE.tideAt(ms),got=[];
-      if(t!=null){draft.tideFt=Math.max(-1,Math.min(11,Math.round(t*10)/10));draft.tideStage=stageAt(ms);got.push('tide')}
-      if(wx){draft.windDir=DEG[Math.round(wx.wdir/45)%8];draft.windMph=Math.min(35,wx.wmph);draft.tempF=wx.temp;draft.pressure=wx.press;draft.sky=wx.sky;got.push('weather')}
-      const day=draft.date.slice(0,10),th=[3,2,1].map(k=>LIVE.dayTemps(dayAdd(day,-k)));
-      if(th.every(Boolean)){draft.tempHist=th.map(d=>[d.hi,d.lo]);got.push('3-day temps')}
+      const got=fillLive(draft);
       if(!got.length){toast('No live data covers that date. Enter it by hand.');break}
       syncDraft();toast('Filled '+got.join(', '));break}
+    case 'fcday':fcDay=v;render(true);break;
+    case 'goplan':planDay=fcDay||nextDay();view='spots';editingSpot=null;render();break;
+    case 'loghunt':if(draft&&draft.fromToday)draft=null;view='new';render();break;
+    case 'recordtoday':{
+      draft=initDraft();draft.date=localNow();draft.fromToday=true;
+      const near=areaSpots(),last=hunts.filter(h=>!h.sample).slice(-1)[0];
+      const sp=near.find(x=>last&&x.id===last.spotId)||near[0];
+      if(sp){draft.spotId=sp.id;draft.spot=sp.name;draft.heading=sp.heading==null?90:sp.heading;draft.facing=sp.facing||0;setRef(draft,sp)}
+      const got=fillLive(draft);view='new';render();toast(got.length?'Filled '+got.join(', ')+' for right now':'Live data has not loaded, so enter conditions by hand');break}
+    case 'areapick':{const all=[...recentAreas(),...AREA_PRESETS.filter(p=>!recentAreas().some(x=>x.name===p.name))],ar=all[+v];if(ar)setArea(ar.lat,ar.lon,ar.name,a);break}
+    case 'areamap':mapPick=!mapPick;render(true);break;
     case 'gpsdraft':MAPS.gps((la,lo)=>{draft.ref=MAPS.refFor(la,lo);draft.blind={...BLIND0};redrawMap();toast('Canoe set to your GPS position')},m=>toast(m));break;
     case 'spgps':MAPS.gps((la,lo)=>{MAPS.goTo(la,lo,17)},m=>toast(m));break;
-    case 'areagps':MAPS.gps((la,lo)=>{MAPS.goTo(la,lo,13)},m=>toast(m));break;
+    case 'areagps':MAPS.gps((la,lo)=>setArea(la,lo,'',a),m=>toast(m));break;
     case 'areafind':{const raw=((document.getElementById('areaq')||{}).value||'').trim();if(!raw)break;
       let parts=raw.split(',').map(x=>x.trim()).filter(Boolean);if(parts.length===1){const w=raw.split(/\s+/);for(const k of [2,1])if(w.length>k&&usState(w.slice(-k).join(' '))){parts=[w.slice(0,-k).join(' '),w.slice(-k).join(' ')];break}}
       const q=parts[0],st=usState(parts.slice(1).join(' '));
       fetch('https://geocoding-api.open-meteo.com/v1/search?count=20&language=en&countryCode=US&name='+encodeURIComponent(q)).then(r=>r.json()).then(j=>{
         const rs=(j.results||[]).filter(g=>g.country_code==='US'),g=st?rs.find(g=>g.admin1===st):rs[0];
-        if(g){MAPS.goTo(g.latitude,g.longitude,13);toast(g.name+(g.admin1?', '+g.admin1:''))}
+        if(g){const ab=Object.keys(US_STATES).find(k=>US_STATES[k]===g.admin1);setArea(g.latitude,g.longitude,g.name+(ab?', '+ab:g.admin1?', '+g.admin1:''),a)}
         else toast(st&&rs.length?'No '+q+' found in '+st+'.':'No US place found. Try just the town name.')}).catch(()=>toast('Search needs a connection.'));break}
-    case 'areaset':{
-      const c=MAPS.center();if(!c)break;a.disabled=true;toast('Finding the nearest tide station…');
-      LIVE.chooseArea(r5(c.lat),r5(c.lon)).then(()=>{changingArea=false;applyHome();render();toast('Area set')}).catch(()=>toast('Could not reach NOAA. Check your connection and try again.')).finally(()=>{a.disabled=false});break}
-    case 'areacancel':changingArea=false;render();break;
-    case 'changearea':changingArea=true;view='spots';render();break;
+    case 'areaset':{const c=MAPS.center();if(c)setArea(c.lat,c.lon,'',a);break}
+    case 'areacancel':changingArea=false;mapPick=false;render();break;
+    case 'changearea':changingArea=true;mapPick=false;if(view!=='spots')view='today';editingSpot=null;render();break;
     case 'refresh':toast('Refreshing…');LIVE.refresh().then(()=>toast(LIVE.status.tide==='ok'&&LIVE.status.wx==='ok'?'Up to date':'Some data could not load'));break;
     case 'export':exportAll();break;
     case 'import':document.getElementById('impfile').click();break;
     case 'save':{
-      draft.id='h'+Date.now();delete draft.tool;if(draft.ref){const q=MAPS.svgToLatLon(draft.ref,draft.blind.x,draft.blind.y);draft.canoe={lat:r5(q.lat),lon:r5(q.lon)}}
+      draft.id='h'+Date.now();delete draft.tool;delete draft.fromToday;if(draft.ref){const q=MAPS.svgToLatLon(draft.ref,draft.blind.x,draft.blind.y);draft.canoe={lat:r5(q.lat),lon:r5(q.lon)}}
       hunts.push(draft);saveHunts();draft=null;view='journal';render();toast('Hunt saved');break}
     case 'del':
       if(confirmDel===a.dataset.id){hunts=hunts.filter(h=>h.id!==confirmDel);saveHunts();confirmDel=null;closeDetail();render();toast('Hunt deleted')}
@@ -1002,7 +1117,7 @@ document.addEventListener('click',e=>{
       break;
   }
 });
-document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-act=open]')){e.preventDefault();openDetail(e.target.dataset.id)}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='areaq'){e.preventDefault();const b=document.querySelector('[data-act=areafind]');if(b)b.click();return}if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-act=open]')){e.preventDefault();openDetail(e.target.dataset.id)}});
 document.addEventListener('input',e=>{
   const sid=e.target.id;
   if(editingSpot&&(sid==='sp-name'||sid==='sp-notes'||sid==='sp-min')){
@@ -1070,8 +1185,8 @@ document.addEventListener('change',e=>{
 /* ---------- start ---------- */
 makeCamo();
 applyHome(true);
-if(!LIVE.home)view='spots';
-LIVE.onUpdate=()=>{if(view==='spots'&&!editingSpot&&!changingArea)render(true);else if(view==='insights')render(true)};
+view='today';   // always open forward-looking: the area picker, or the forecast for the last area used
+LIVE.onUpdate=()=>{if((view==='today'||view==='spots')&&!editingSpot&&!changingArea)render(true);else if(view==='insights')render(true)};
 render();
 if(LIVE.home)LIVE.refresh();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&LIVE.home&&Date.now()-(LIVE.status.at||0)>30*60000)LIVE.refresh()});

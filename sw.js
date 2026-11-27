@@ -1,5 +1,5 @@
 /* Offline shell + satellite tile cache. Tide and weather calls are never cached here (the app keeps its own last good copy). */
-const SHELL='tdl-shell-v3',TILES='tdl-tiles-v1',MAX_TILES=1500;
+const SHELL='tdl-shell-v4',TILES='tdl-tiles-v1',MAX_TILES=1500;
 const FILES=['./','index.html','live.js','maps.js','vendor/leaflet.js','vendor/leaflet.css','manifest.webmanifest','icons/icon.svg','icons/icon-180.png','icons/icon-192.png','icons/icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(SHELL).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==SHELL&&k!==TILES).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});

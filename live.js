@@ -10,7 +10,7 @@ const r2=n=>Math.round(n*100)/100;              // ~1 km: all that ever leaves t
 const ymdGMT=ms=>new Date(ms).toISOString().slice(0,10).replace(/-/g,'');
 
 const LIVE=window.LIVE={
-  home:lsGet('tdl.home.v1'),          // {lat,lon,state,station:{id,name,lat,lon,state}}
+  home:lsGet('tdl.home.v1'),          // {lat,lon,state,station:{id,name,lat,lon,state},name}
   events:[],                          // tide high/low predictions [{t,v,type}]
   wx:null,                            // {t:[ms],temp,wdir,wmph,press,cloud,code, daily:{day:{hi,lo}}}
   status:{tide:'idle',wx:'idle',at:null},
@@ -102,9 +102,9 @@ const LIVE=window.LIVE={
     this.status.at=Date.now();
     if(this.onUpdate)this.onUpdate();
   },
-  async chooseArea(lat,lon){
+  async chooseArea(lat,lon,name){
     const st=await this.nearestStation(lat,lon);   // may throw offline
-    this.setHome({lat,lon,state:st?st.state:'',station:st});
+    this.setHome({lat,lon,state:st?st.state:'',station:st,name:name||''});
     this.events=[];this.wx=null;
     await this.refresh();
   }
