@@ -577,7 +577,7 @@ function syncBirds(){
   document.getElementById('g-birds').innerHTML=SPECIES.map(s=>`<div><span class="n">${s}</span><span class="step"><button type="button" data-act="bm" data-v="${s}" aria-label="Fewer ${s}">−</button><output>${draft.birds[s]||0}</output><button type="button" data-act="bp" data-v="${s}" aria-label="More ${s}">+</button></span></div>`).join('');
 }
 function satOn(h){return !!(h.ref&&MAPS.have()&&navigator.onLine!==false)}
-function satWrap(h,o){const on=satOn(h);return `<div class="satwrap ${on?'sat':''}">${on?'<div id="satmap"></div>':''}${mapSVG(h,o)}</div>${on?'<p class="satcred">Imagery: USGS National Map. Decoys stay where you placed them on the ground.</p>':''}`}
+function satWrap(h,o){const on=satOn(h);return `<div class="satwrap ${on?'sat':''}">${on?'<div id="satmap"></div>':''}${mapSVG(h,o)}</div>${on?'<p class="satcred">Imagery: Esri, Maxar, Earthstar Geographics. Decoys stay where you placed them on the ground.</p>':''}`}
 function mountSatIn(root,h){if(!satOn(h))return;const el=root.querySelector('#satmap'),w=root.querySelector('.satwrap');if(el&&!MAPS.mountSat(el,h.ref)&&w)w.classList.remove('sat')}
 function redrawMap(){
   const w=document.getElementById('mapWrap');w.innerHTML=satWrap(draft,{edit:true});mountSatIn(w,draft);
@@ -714,7 +714,7 @@ function spotForm(){
   return `<section class="card"><h2 class="tag">${isNew?'New spot':'Edit spot'}</h2>
 <div class="row"><label for="sp-name">Name</label><input id="sp-name" type="text" value="${esc(e.name)}" autocomplete="off"></div>
 <div class="row"><label for="sp-notes">Notes</label><textarea id="sp-notes" placeholder="Where you stake, how it sets up, what shelters it">${esc(e.notes||'')}</textarea></div>
-<div class="row"><span class="lab">Location</span><p class="note" style="margin:0 0 4px">Drag the map until the crosshair is on the spot where you would stake the canoe.</p><div class="pickwrap"><div id="pickmap" class="lmap"></div><div class="xhair"></div></div><button type="button" class="btn small ghost" data-act="spgps">Use my location</button><p class="satcred">Imagery: USGS National Map</p></div>
+<div class="row"><span class="lab">Location</span><p class="note" style="margin:0 0 4px">Drag the map until the crosshair is on the spot where you would stake the canoe.</p><div class="pickwrap"><div id="pickmap" class="lmap"></div><div class="xhair"></div></div><button type="button" class="btn small ghost" data-act="spgps">Use my location</button><p class="satcred">Imagery: Esri, Maxar, Earthstar Geographics</p></div>
 <div class="row"><span class="lab">Status</span><div class="chips">${chip(e.status==='candidate','spstatus','candidate','Candidate')}${chip(e.status==='tried','spstatus','tried','Tried')}</div></div>
 <div class="row"><span class="lab">Winds that should work here</span><div class="chips">${DIRS.map(n=>chip((e.goodWinds||[]).includes(n),'spwind',n,n)).join('')}</div></div>
 <div class="row"><label for="sp-min">Water needed to float in <output id="o-min">${e.minTide} ft</output></label><input id="sp-min" type="range" min="0" max="8" step="0.5" value="${e.minTide}"></div>
@@ -736,7 +736,7 @@ ${liveNote(fc)}
 <dl class="kv"><dt>Wind</dt><dd>From ${dirName(fc.wdir)}, ${fc.mph} mph</dd><dt>Tide at start</dt><dd>${fc.stage}, ${fc.h0.toFixed(1)} ft</dd><dt>Past 3 lows</dt><dd>${fc.lows.join(' / ')}°F</dd><dt>Sky</dt><dd>${fc.sky}</dd><dt>Legal hours</dt><dd>${fmtT(fc.lh.open)} to ${fmtT(fc.lh.close)}</dd></dl>
 ${tideSVG(fc)}
 <p class="note">Start is assumed ${START_MIN} minutes after legal opening, marked by the dot. The shaded band is the first three hours.</p>${rulesNote()}</section>
-${spots.some(x=>x.lat!=null)?`<section class="card"><h2 class="tag">Spot map</h2><div id="ovmap" class="lmap tall"></div><p class="satcred">Pins show each spot's score for the day picked above. Tap one to edit it. Imagery: USGS National Map.</p></section>`:''}
+${spots.some(x=>x.lat!=null)?`<section class="card"><h2 class="tag">Spot map</h2><div id="ovmap" class="lmap tall"></div><p class="satcred">Pins show each spot's score for the day picked above. Tap one to edit it. Imagery: Esri, Maxar, Earthstar Geographics.</p></section>`:''}
 ${rs.length?rs.map(x=>scoreCard(x.sp,x.r)).join(''):'<section class="card"><h2 class="tag">No spots yet</h2><p style="margin:2px 0 0">Add a spot to see how each day scores for it.</p></section>'}
 <button class="btn full" data-act="spedit" data-v="new" style="margin-bottom:8px">Add a spot</button>`;
 }
@@ -852,7 +852,7 @@ function areaCard(){
 <div class="pickwrap"><div id="pickmap" class="lmap tall"></div><div class="xhair"></div></div>
 <div class="two"><button class="btn small ghost" data-act="areagps">Use my location</button><button class="btn" data-act="areaset">Use this area</button></div>
 ${has?'<button class="btn ghost full" data-act="areacancel" style="margin-top:8px">Cancel</button>':''}
-<p class="satcred">Only this point, rounded to about a kilometer, is sent to NOAA and Open-Meteo. Imagery: USGS National Map.</p></section>`;
+<p class="satcred">Only this point, rounded to about a kilometer, is sent to NOAA and Open-Meteo. Imagery: Esri, Maxar, Earthstar Geographics.</p></section>`;
 }
 function settingsCard(){
   const st=LIVE.status,when=st.at?new Date(st.at).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):'never';

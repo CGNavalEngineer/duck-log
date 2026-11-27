@@ -1,10 +1,18 @@
-/* maps.js: Leaflet pieces. Satellite is USGS National Map imagery (public domain). */
+/* maps.js: Leaflet pieces. Satellite is Esri World Imagery, with USGS National Map imagery as the fallback for any tile Esri fails to serve. */
 (function(){
 'use strict';
-const TILES='https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}';
+const TILES='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+const USGS='https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}';
+const CRED='Esri, Maxar, Earthstar Geographics';
 const R=Math.PI/180,YD=0.9144,M_LAT=111320;
 const have=()=>typeof L!=='undefined';
-function tiles(){return L.tileLayer(TILES,{maxNativeZoom:16,maxZoom:19,attribution:'USGS'})}
+function tiles(){
+  const t=L.tileLayer(TILES,{maxNativeZoom:19,maxZoom:20,attribution:CRED});
+  /* if an Esri tile fails, retry it once from USGS. USGS stops at zoom 16, so closer tiles have no fallback. */
+  t.on('tileerror',e=>{const el=e.tile,c=e.coords;if(!el||el.dataset.fb||c.z>16)return;el.dataset.fb='1';
+    el.src=L.Util.template(USGS,{z:c.z,x:c.x,y:c.y})});
+  return t;
+}
 const MAPS={overview:null,pick:null,sat:null};
 function kill(k){if(MAPS[k]){try{MAPS[k].remove()}catch(e){}MAPS[k]=null}}
 

@@ -20,11 +20,11 @@ Testers open the link on their phone, then Share, Add to Home Screen (iPhone Saf
 - New hunt: pick a spot, "Fill from live data" fills tide, wind, temperature and the 3-day temps.
 - Decoy map shows satellite behind the spread.
 
-If imagery is blank, USGS may not have high-zoom coverage for that spot. Zoom out a notch, or tell me the area.
+If imagery is blank or shows "Map data not yet available", Esri may not have high-zoom coverage for that spot. Zoom out a notch, or tell me the area.
 
 ## What the data comes from
 
-- Satellite: USGS National Map imagery (public domain).
+- Satellite: Esri World Imagery (Esri, Maxar, Earthstar Geographics), free to use with attribution for non-commercial and prototype use. Esri's terms need a review (or an ArcGIS account) before any commercial launch. If an Esri tile fails to load, the app falls back to USGS National Map imagery (public domain) for that tile.
 - Tides: NOAA CO-OPS predictions for the nearest station to the chosen area, high and low times interpolated into a curve.
 - Weather: Open-Meteo forecast and the last two weeks of observations, including the daily highs and lows used for the 3-day history.
 - Sun and legal hours are computed in the app. Maine uses the state's Bangor-based table and bans Sunday hunting. Every other area uses the federal default of half an hour before sunrise to sunset and a reminder to check state rules.
