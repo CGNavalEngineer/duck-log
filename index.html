@@ -269,6 +269,26 @@ input[type=range]{width:100%;accent-color:var(--rust);height:36px;margin:0}
 .pin i{position:absolute;left:-60px;top:15px;width:120px;text-align:center;font:600 12px/1.1 var(--font-b,serif);font-style:normal;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000}
 .warnbox{background:#f3dfb0;border:1px solid #b8501d;border-radius:6px;padding:8px 10px;margin:8px 0;font-size:14px}
 .stat{font-size:13px;color:#5b4d39;margin:6px 0 0}
+/* wisdom: morning tips, field guide, feedback */
+.tip{padding:10px 0;border-bottom:1.5px dotted var(--ink2)}
+.tip:first-of-type{padding-top:2px}
+.tip:last-of-type{border-bottom:0}
+.tip b{font-family:var(--font-d);font-weight:400;font-size:18px;display:block;line-height:1.15}
+.tip p{margin:3px 0 0;font-size:16px}
+.hint{font-size:15px;margin:10px 0 0;padding:8px 10px;background:var(--paper2);border-left:4px solid var(--olive);border-radius:2px}
+.fg{border-top:1.5px dotted var(--ink2);padding:2px 0}
+.fg summary{font-family:var(--font-d);font-size:18px;padding:10px 0;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:10px}
+.fg summary::-webkit-details-marker{display:none}
+.fg summary:after{content:"+";font-family:var(--font-m);color:var(--rust)}
+.fg[open] summary:after{content:"–"}
+.fgb{padding:0 0 10px;font-size:16px}
+.fgb p{margin:0 0 8px}
+.fgl{margin:0;padding-left:20px}.fgl li{margin:0 0 8px}
+.fgd{font-size:14px;color:var(--ink2);font-style:italic}
+.fgk{margin-bottom:8px}.fgk dd{font-family:var(--font-b);font-size:16px}
+.tester{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.tester .btn{flex:none}
+.card .tag~.tag{position:static;display:inline-block;margin:18px 0 6px}
 </style>
 </head>
 <body>
@@ -297,6 +317,7 @@ input[type=range]{width:100%;accent-color:var(--rust);height:36px;margin:0}
 <script src="vendor/leaflet.js"></script>
 <script src="live.js"></script>
 <script src="maps.js"></script>
+<script src="wisdom.js"></script>
 <script>
 /* ---------- constants ---------- */
 const DIRS=['N','NE','E','SE','S','SW','W','NW'];
@@ -690,7 +711,8 @@ function scoreSpot(spot,fc){
     wind=Math.round(ds*f);wd=`${dirName(fc.wdir)} ${fc.mph} mph. Works here: ${[...set].join(', ')}`;
   }
   if(fc.mph>=22)flags.push('Strong wind for a canoe. Think hard about this one.');
-  const need=spot.minTide||0,tw=tideWindow(fc.day,fc.start,need),shallow=tw.max<need;let tide=50,td=`${fc.stage} at start, ${fc.h0.toFixed(1)} ft`;
+  else if(fc.mph>=18&&spot.habitat==='open')flags.push('Open water in this wind. Stay in the lee or pick a sheltered spot.');
+  const need=spot.minTide||0,tw=tideWindow(fc.day,fc.start,need),shallow=tw.max<need;let tide=WISDOM.tideDefault(spot.habitat,fc.stage),td=`${fc.stage} at start, ${fc.h0.toFixed(1)} ft`;
   if(shallow){tide=0;flags.push(`Water tops out at ${tw.max.toFixed(1)} ft in the first three hours, under the ${need} ft you need here.`)}
   else{
     if(good.length){
@@ -708,14 +730,14 @@ function scoreSpot(spot,fc){
   const sc=sunCatAt(fc.start,spot.heading==null?90:spot.heading,spot.facing||0),bySun={};
   ['In face','Side','At back','Dark'].forEach(c=>bySun[c]=avgBy(hunts,h=>sunCat(h),c));
   const mxs=Math.max(0.0001,...Object.values(bySun).filter(v=>v!=null));
-  const sun=bySun[sc.c]!=null?Math.round(bySun[sc.c]/mxs*100):50;
+  const sun=bySun[sc.c]!=null?Math.round(bySun[sc.c]/mxs*100):({'At back':100,Side:85,Dark:75,'In face':25}[sc.c]);
   const sd=sc.sp.alt>0?`Sun ${sc.sp.alt<1?'just up':Math.round(sc.sp.alt)+'° up'}, ${sc.c==='Side'?'off to the side':sc.c==='In face'?'in your face':'at your back'}`:'Sun not up at start';
   const pool=sh.length>=2?sh:hunts,match=matchOf(pool,fc);
   const md=pool.length?`Compared with ${pool.length} logged hunt${pool.length>1?'s':''}${sh.length>=2?' here':' across all spots'}`:'No hunts logged yet';
   let overall=Math.round(wind*.3+tide*.25+cold*.15+sun*.1+match*.2);
   if(shallow)overall=Math.min(overall,15);
   if(fc.sunday){overall=0;flags.unshift('Sunday hunting is illegal in Maine.')}
-  return {overall,flags,n:sh.length,good:good.length,comps:[{label:'Wind',score:wind,detail:wd},{label:'Tide',score:tide,detail:td},{label:'Cold snap',score:cold,detail:cd},{label:'Sun',score:sun,detail:sd},{label:'Match',score:match,detail:md}]};
+  return {overall,flags,hint:WISDOM.spotHint(spot,fc),n:sh.length,good:good.length,comps:[{label:'Wind',score:wind,detail:wd},{label:'Tide',score:tide,detail:td},{label:'Cold snap',score:cold,detail:cd},{label:'Sun',score:sun,detail:sd},{label:'Match',score:match,detail:md}]};
 }
 /* how close the day looks to past hunts, weighted toward the good ones */
 function matchOf(pool,fc){
@@ -730,20 +752,23 @@ function matchOf(pool,fc){
 /* area-wide score for the day: same weights as a spot, but no spot notes or canoe heading to lean on */
 function areaScore(fc){
   const good=hunts.filter(isGood),flags=[],m=fc.mph;
-  const ws=m<4?20:m<8?60:m<=18?100:m<=24?55:20;
-  let wind=ws,wd=`From ${dirName(fc.wdir)}, ${m} mph. `+(m<4?'Near calm, so birds have little reason to move':m<8?'Light. Decoys will sit still':m<=18?'A good working wind':m<=24?'Stiff. Pick a sheltered spot':'Rough water for a canoe');
+  const ws=m<5?20:m<8?60:m<=15?100:m<=20?75:m<=25?45:15;
+  let wind=ws,wd=`From ${dirName(fc.wdir)}, ${m} mph. `+(m<5?'Near calm. Birds land anywhere and decoys sit dead':m<8?'Light. Decoys will sit still':m<=15?'8 to 15 mph is the guides\' ideal. Ripples make decoys look alive':m<=20?'Brisk. Still workable':m<=25?'Stiff. Birds and hunters head for shelter':'Rough water. Ducks go to shelter');
   if(good.length>=3){const k=good.filter(h=>angd(h.windDir,fc.wdir)<=45).length;wind=Math.round(ws*.6+k/good.length*40);wd+=`. ${k} of your ${good.length} good hunts had a wind near ${dirName(fc.wdir)}`}
   if(m>=22)flags.push('Strong wind for a canoe. Think hard about going out.');
-  const def={Flood:90,Ebb:75,High:60,Low:35};let tide=def[fc.stage],td=`${fc.stage} at start, ${fc.h0.toFixed(1)} ft`;
+  const def={Ebb:90,Flood:75,High:40,Low:45};let tide=def[fc.stage],td=`${fc.stage} at start, ${fc.h0.toFixed(1)} ft`;
   if(good.length>=3){const k=good.filter(h=>h.tideStage===fc.stage).length;tide=Math.round(tide*.4+k/good.length*60);td+=`. ${k} of your ${good.length} good hunts were on ${fc.stage.toLowerCase()}`}
-  else td+=fc.stage==='Flood'?'. Rising water moves birds':fc.stage==='Low'?'. Low water leaves the flats bare':'';
+  else td+=fc.stage==='Ebb'?'. Falling water funnels birds into the channels':fc.stage==='Flood'?'. Rising water spreads birds into the marsh':'. Slack water is the slowest stretch';
   const cc=catOfLows(fc.lows),cold={Cooling:100,Steady:60,Warming:30}[cc];
   const cd=`Lows ${fc.lows.join(' → ')}°F, ${cc.toLowerCase()}`+(cc==='Cooling'?'. A cold snap pushes new birds down':'');
-  const sky={Overcast:100,Snow:85,Rain:75,Fog:50,Clear:55}[fc.sky]||55,kd=fc.sky==='Overcast'?'Overcast. Birds fly lower and longer':fc.sky==='Clear'?'Clear. Bluebird skies, birds tend to sit':fc.sky;
+  const fr=WISDOM.front(fc);let sky={Overcast:90,Snow:85,Rain:70,Fog:50,Clear:60}[fc.sky]||55,kd=fc.sky==='Overcast'?'Overcast. Birds fly lower and longer':fc.sky==='Clear'?'Clear':fc.sky;
+  if(fr&&fr.kind==='post'){sky=100;kd=`${fc.sky}, morning after a front. Pressure up ${fr.dp.toFixed(2)} in. on a ${dirName(fc.wdir)} wind, when new birds show`}
+  else if(fr&&fr.kind==='bluebird'){sky=30;kd='Bluebird and calm under steady high pressure. The classic slow day'}
+  else if(fr&&fr.kind==='pre'){sky=Math.min(sky,50);kd+=`. Pressure falling ahead of a front`}
   const match=matchOf(hunts,fc),md=hunts.length?`Compared with your ${hunts.length} logged hunt${hunts.length>1?'s':''}`:'No hunts logged yet';
   let overall=Math.round(wind*.3+tide*.25+cold*.15+sky*.1+match*.2);
   if(fc.sunday){overall=0;flags.unshift('Sunday hunting is illegal in Maine.')}
-  return {overall,flags,comps:[{label:'Wind',score:wind,detail:wd},{label:'Tide',score:tide,detail:td},{label:'Cold snap',score:cold,detail:cd},{label:'Sky',score:sky,detail:kd},{label:'Match',score:match,detail:md}]};
+  return {overall,flags,comps:[{label:'Wind',score:wind,detail:wd},{label:'Tide',score:tide,detail:td},{label:'Cold snap',score:cold,detail:cd},{label:'Weather',score:sky,detail:kd},{label:'Match',score:match,detail:md}]};
 }
 const scoreCol=v=>v>=70?'var(--good)':v>=40?'#c98f1a':'var(--rust)';
 const scoreWord=v=>v>=70?'Strong':v>=50?'Fair':'Weak';
@@ -753,6 +778,7 @@ function scoreCard(spot,r){
 ${r.comps.map(c=>`<div class="sc"><span>${c.label}</span><span class="track"><i style="width:${c.score}%;background-color:${scoreCol(c.score)}"></i></span><span class="scv">${c.score}</span></div><p class="scd">${esc(c.detail)}</p>`).join('')}
 ${r.flags.map(f=>`<p class="warn" style="margin:8px 0 0">${esc(f)}</p>`).join('')}
 ${spot.notes?`<p class="note">${esc(spot.notes)}</p>`:''}
+${r.hint?`<p class="hint">${esc(r.hint)}</p>`:''}
 <div class="two" style="margin-top:12px"><button class="btn small" data-act="hunthere" data-v="${spot.id}">Hunt here</button><button class="btn small ghost" data-act="spedit" data-v="${spot.id}">Edit spot</button></div></section>`;
 }
 function tideSVG(fc){
@@ -769,6 +795,7 @@ function spotForm(){
 <div class="row"><label for="sp-name">Name</label><input id="sp-name" type="text" value="${esc(e.name)}" autocomplete="off"></div>
 <div class="row"><label for="sp-notes">Notes</label><textarea id="sp-notes" placeholder="Where you stake, how it sets up, what shelters it">${esc(e.notes||'')}</textarea></div>
 <div class="row"><span class="lab">Location</span><p class="note" style="margin:0 0 4px">Drag the map until the crosshair is on the spot where you would stake the canoe.</p><div class="pickwrap"><div id="pickmap" class="lmap"></div><div class="xhair"></div></div><button type="button" class="btn small ghost" data-act="spgps">Use my location</button><p class="satcred">Imagery: Esri, Maxar, Earthstar Geographics</p></div>
+<div class="row"><span class="lab">Water type</span><div class="chips">${WISDOM.HABITATS.map(([k,n])=>chip((e.habitat||'')===k,'sphab',k,n)).join('')}</div><p class="note" style="margin:4px 0 0">Changes which tide scores best and the decoy hint.</p></div>
 <div class="row"><span class="lab">Status</span><div class="chips">${chip(e.status==='candidate','spstatus','candidate','Candidate')}${chip(e.status==='tried','spstatus','tried','Tried')}</div></div>
 <div class="row"><span class="lab">Winds that should work here</span><div class="chips">${DIRS.map(n=>chip((e.goodWinds||[]).includes(n),'spwind',n,n)).join('')}</div></div>
 <div class="row"><label for="sp-min">Water needed to float in <output id="o-min">${e.minTide} ft</output></label><input id="sp-min" type="range" min="0" max="8" step="0.5" value="${e.minTide}"></div>
@@ -804,12 +831,14 @@ ${fc.liveWx&&fc.liveTide?'':liveNote(fc)}</section>
 <button class="btn" data-act="goplan"><b>Plan a spot</b><span>Score your spots for ${dayWord(fcDay).toLowerCase()} and pick where to set up</span></button>
 <button class="btn rust" data-act="recordtoday"><b>Record where I set up</b><span>Log today's hunt with the live conditions filled in</span></button>
 </div>
+${WISDOM.tipsCard(fc)}
 ${near.length?`<section class="card"><h2 class="tag">Your spots here</h2>${near.map(x=>`<button type="button" class="srank" data-act="goplan"><span class="sv" style="color:${scoreCol(x.r.overall)}">${x.r.overall}</span><span class="sn">${esc(x.sp.name)}<span class="sd">${scoreWord(x.r.overall)}${x.r.flags.length?' · watch the water':''} · ${x.r.n?`${x.r.n} hunt${x.r.n>1?'s':''} logged`:'not hunted yet'}</span></span><span class="ar">›</span></button>`).join('')}</section>`:''}
 <section class="card why"><h2 class="tag">Why ${r.overall}</h2>
-<dl class="kv"><dt>Wind</dt><dd>${esc(r.comps[0].detail)}</dd><dt>Tide</dt><dd>${esc(r.comps[1].detail)}</dd><dt>Cold</dt><dd>${esc(r.comps[2].detail)}</dd><dt>Sky</dt><dd>${esc(r.comps[3].detail)}</dd><dt>Match</dt><dd>${esc(r.comps[4].detail)}</dd></dl>
+<dl class="kv"><dt>Wind</dt><dd>${esc(r.comps[0].detail)}</dd><dt>Tide</dt><dd>${esc(r.comps[1].detail)}</dd><dt>Cold</dt><dd>${esc(r.comps[2].detail)}</dd><dt>Weather</dt><dd>${esc(r.comps[3].detail)}</dd><dt>Match</dt><dd>${esc(r.comps[4].detail)}</dd></dl>
 ${tideSVG(fc)}
 <p class="note">The dot is the assumed start, ${START_MIN} minutes after legal opening. The shaded band is the first three hours.</p>
-${fc.liveWx&&fc.liveTide?liveNote(fc):''}${rulesNote()}</section>`;
+${fc.liveWx&&fc.liveTide?liveNote(fc):''}${rulesNote()}</section>
+<div class="banner tester"><div><b>Trying out the app?</b>Tell us what works and what doesn't.</div><button class="btn small" data-act="feedback">Feedback</button></div>`;
 }
 function areaPicker(){
   const has=!!LIVE.home,rec=recentAreas(),pre=AREA_PRESETS.filter(p=>!rec.some(x=>x.name===p.name)),all=[...rec,...pre];
@@ -961,7 +990,9 @@ function settingsCard(){
 <h2 class="tag" style="margin-top:18px">Area and live data</h2>
 <p class="stat">${stationLine()}</p>
 <p class="stat">Tide ${stCls(st.tide)}. Weather ${stCls(st.wx)}. Last refresh: ${when}.${st.tideErr?' Tide: '+esc(st.tideErr)+'.':''}${st.wxErr?' Weather: '+esc(st.wxErr)+'.':''}</p>
-<div class="two"><button class="btn small ghost" data-act="refresh">Refresh data</button><button class="btn small ghost" data-act="changearea">Change area</button></div></section>`;
+<div class="two"><button class="btn small ghost" data-act="refresh">Refresh data</button><button class="btn small ghost" data-act="changearea">Change area</button></div></section>
+<section class="card"><h2 class="tag">Help</h2><p class="note" style="margin:2px 0 10px">Tide, wind and decoy know-how for tidal water, and a quick way to tell us what you think.</p>
+<div class="two"><button class="btn small ghost" data-act="guide">Field guide</button><button class="btn small ghost" data-act="feedback">Send feedback</button></div></section>`;
 }
 function exportAll(){
   const data={app:'tidewater-duck-log',v:1,at:new Date().toISOString(),hunts,spots,bag,home:LIVE.home};
@@ -1018,6 +1049,8 @@ function render(keep){
   else if(view==='journal')app.innerHTML=journalView();
   else if(view==='insights')app.innerHTML=insightsView();
   else if(view==='spots')app.innerHTML=spotsView();
+  else if(view==='guide')app.innerHTML=WISDOM.guideHTML();
+  else if(view==='feedback')app.innerHTML=WISDOM.feedbackHTML();
   else{if(!draft)draft=initDraft();app.innerHTML=draftView();syncDraft()}
   if(!keep)document.getElementById('scroll').scrollTop=0;
   afterRender();
@@ -1047,8 +1080,9 @@ document.addEventListener('click',e=>{
     case 'spot':{const sp=spots.find(x=>x.id===v);if(sp){draft.spotId=sp.id;draft.spot=sp.name;draft.heading=sp.heading==null?90:sp.heading;draft.facing=sp.facing||0;setRef(draft,sp);syncSpot();syncHead();redrawMap()}break}
     case 'qual':draft.quality=+v;syncQual();break;
     case 'planday':planDay=v;render(true);break;
-    case 'spedit':editingSpot=v==='new'?{id:'sp'+Date.now(),name:'',notes:'',status:'candidate',goodWinds:[],minTide:3,heading:90,facing:0,lat:null,lon:null}:{...spots.find(x=>x.id===v)};confirmSpotDel=false;view='spots';render();break;
+    case 'spedit':editingSpot=v==='new'?{id:'sp'+Date.now(),name:'',notes:'',status:'candidate',habitat:'marsh',goodWinds:[],minTide:3,heading:90,facing:0,lat:null,lon:null}:{...spots.find(x=>x.id===v)};confirmSpotDel=false;view='spots';render();break;
     case 'spstatus':editingSpot.status=v;render(true);break;
+    case 'sphab':editingSpot.habitat=v;render(true);break;
     case 'spwind':{const g=editingSpot.goodWinds||(editingSpot.goodWinds=[]),i=g.indexOf(v);if(i>=0)g.splice(i,1);else g.push(v);render(true);break}
     case 'sphead':editingSpot.heading=DEG[v];render(true);break;
     case 'spface':editingSpot.facing=(+v)*90;render(true);break;
@@ -1105,6 +1139,14 @@ document.addEventListener('click',e=>{
     case 'areaset':{const c=MAPS.center();if(c)setArea(c.lat,c.lon,'',a);break}
     case 'areacancel':changingArea=false;mapPick=false;render();break;
     case 'changearea':changingArea=true;mapPick=false;if(view!=='spots')view='today';editingSpot=null;render();break;
+    case 'guide':view='guide';render();break;
+    case 'feedback':view='feedback';render();break;
+    case 'fbrole':WISDOM.fb.role=WISDOM.fb.role===v?'':v;WISDOM.saveFb();render(true);break;
+    case 'fbuse':WISDOM.fb.use=WISDOM.fb.use===v?'':v;WISDOM.saveFb();render(true);break;
+    case 'fbtried':{const t=WISDOM.fb.tried,i=t.indexOf(v);if(i>=0)t.splice(i,1);else t.push(v);WISDOM.saveFb();render(true);break}
+    case 'fbshare':navigator.share({title:'Duck Log feedback',text:WISDOM.feedbackText()}).then(()=>toast('Thanks!')).catch(()=>{});break;
+    case 'fbmail':location.href='mailto:?subject='+encodeURIComponent('Duck Log feedback')+'&body='+encodeURIComponent(WISDOM.feedbackText());break;
+    case 'fbcopy':(navigator.clipboard?navigator.clipboard.writeText(WISDOM.feedbackText()):Promise.reject()).then(()=>toast('Copied. Paste it into a text or email')).catch(()=>toast('Could not copy on this phone'));break;
     case 'refresh':toast('Refreshing…');LIVE.refresh().then(()=>toast(LIVE.status.tide==='ok'&&LIVE.status.wx==='ok'?'Up to date':'Some data could not load'));break;
     case 'export':exportAll();break;
     case 'import':document.getElementById('impfile').click();break;
@@ -1126,6 +1168,7 @@ document.addEventListener('input',e=>{
     else{editingSpot.minTide=parseFloat(e.target.value);document.getElementById('o-min').textContent=editingSpot.minTide+' ft'}
     return;
   }
+  if(/^fb-(good|bad|other)$/.test(sid)){WISDOM.fb[sid.slice(3)]=e.target.value;WISDOM.saveFb();return}
   if(!draft)return;const id=e.target.id,v=e.target.value;
   const hm=/^h-(lo|hi)(\d)$/.exec(id);
   if(hm){const i=+hm[2];draft.tempHist[i][hm[1]==='lo'?1:0]=v===''?null:parseInt(v,10);document.getElementById('trend').textContent=trendText(draft);return}

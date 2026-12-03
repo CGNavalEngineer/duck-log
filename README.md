@@ -22,6 +22,13 @@ Testers open the link on their phone, then Share, Add to Home Screen (iPhone Saf
 
 If imagery is blank or shows "Map data not yet available", Esri may not have high-zoom coverage for that spot. Zoom out a notch, or tell me the area.
 
+## Duck wisdom and feedback
+
+- Today shows up to four "Reading the morning" tips: the tide stage at shooting light, how to face the wind without the sun in your eyes, the morning after a front, big tides, wind-driven water, hard cold, safety in high wind, and Maine season dates. They come from `wisdom.js`, which turns the Nov 2026 Maine tidewater research into rules.
+- Each spot has a water type (marsh creek, tidal pond, open water or ledge). It sets which tide stage scores best when there are no hunts logged yet, and the decoy hint on the spot's card.
+- Field guide: Today > Field guide, or Insights > Help.
+- Feedback: the button at the bottom of Today. Answers go out through the phone's own share sheet or mail app, with no address built in, and never include spots, hunts or locations.
+
 ## What the data comes from
 
 - Satellite: Esri World Imagery (Esri, Maxar, Earthstar Geographics), free to use with attribution for non-commercial and prototype use. Esri's terms need a review (or an ArcGIS account) before any commercial launch. If an Esri tile fails to load, the app falls back to USGS National Map imagery (public domain) for that tile.
